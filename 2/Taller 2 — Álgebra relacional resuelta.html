@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Taller 2 — Álgebra relacional resuelta</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fafaf7;--fg:#222;--card:#fff;--ac:#1d5c63;--mut:#666;--code:#eef3f2;--bd:#d9ddd8}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f}}
+:root[data-theme="dark"]{--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:860px;margin:auto;padding:16px}
+h1{font-size:1.6rem;color:var(--ac)}h2{margin-top:2rem;border-bottom:2px solid var(--ac);padding-bottom:4px}
+h3{font-size:1rem;margin:1.2rem 0 .3rem}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 14px 10px;margin:10px 0}
+code,pre{background:var(--code);font-family:Menlo,Consolas,monospace;font-size:.88rem;border-radius:4px}
+code{padding:1px 4px}pre{padding:8px;overflow-x:auto}
+.t{overflow-x:auto}table{border-collapse:collapse;font-size:.9rem;margin:6px 0}td,th{border:1px solid var(--bd);padding:2px 8px}th{background:var(--code)}
+.k{color:var(--mut);font-size:.92rem}.r{color:var(--ac);font-weight:bold}
+</style></head><body><main>
+<h1>Taller 2 — Álgebra relacional, resuelto y explicado</h1>
+<p class="k">Cada punto trae: expresión, cálculo a mano y la <b>receta</b> para rehacerlo con otros datos. Notación: π proyección, σ selección, ▷◁ reunión, ρ renombrar, γ agrupación, ⟕ ⟖ ⟗ externas, ÷ división.</p>
+
+<div class="c"><h3>Receta general</h3><ol>
+<li>Mira qué atributos <b>comparten nombre</b> antes de cada reunión natural (es la causa de varias trampas).</li>
+<li>Una reunión sobre clave foránea da una fila por cada fila del lado "muchos".</li>
+<li>"Nunca / ninguno" = diferencia de <b>claves</b> (no de nombres). "Todos" = división.</li>
+<li>Cuenta filas paso a paso: así se verifica cualquier resultado.</li></ol></div>
+
+<h2>1. Selección y proyección</h2>
+<h3>(a) Productos que cuestan menos de 4000</h3>
+<pre>π nombre ( σ precio &lt; 4000 (producto) )</pre>
+<p class="r">Arepa (3500), Aguapanela (2500), Buñuelo (1800).</p>
+<h3>(b) Duplicados</h3>
+<p><code>π nombre(cliente)</code> → <b>3</b> tuplas (Sofía, Diego, Hilda): los dos Diego (id 2 y id 4) son idénticos al proyectar solo el nombre y la proyección, al ser conjunto, los colapsa. <code>π id_cliente,nombre(cliente)</code> → <b>4</b>: la clave los distingue.</p>
+<h3>(c) cantidad &gt; precio</h3>
+<p><code>cantidad</code> está en pedido_linea y <code>precio</code> en producto: una selección solo ve atributos de <i>su</i> relación. Hay que reunir primero, y el importe es una operación aritmética.</p>
+<pre>σ cantidad*precio &gt; 10000 ( pedido_linea ▷◁ producto )</pre>
+<div class="t"><table><tr><th>pedido-línea</th><th>importe</th></tr><tr><td>101-1</td><td>2·9000=18000 ✓</td></tr><tr><td>101-3</td><td>3·3500=10500 ✓</td></tr><tr><td>102-1</td><td>22000 ✓</td></tr><tr><td>102-2</td><td>18000 ✓</td></tr><tr><td>103-1</td><td>4·3500=14000 ✓</td></tr></table></div>
+<p>Las otras 6 líneas no pasan de 10000. <b>Operación fuera de Codd:</b> la expresión aritmética <code>cantidad*precio</code> (proyección/selección extendida).</p>
+
+<h2>2. Diferencia ("nunca")</h2>
+<h3>(a) Producto nunca pedido</h3>
+<pre>π nombre ( ( π id_producto(producto) − π id_producto(pedido_linea) ) ▷◁ producto )</pre>
+<p class="r">Buñuelo (id 25). Pedidos: 20, 21, 22, 23, 24.</p>
+<h3>(b) Clientes sin pedidos</h3>
+<p>Se restó por <b>nombre</b>. Diego (id 4) sí pidió, así que "Diego" queda en el conjunto restado y se lleva al Diego (id 2), que no pidió → vacío. Corrección, restando por clave:</p>
+<pre>π nombre ( ( π id_cliente(cliente) − π id_cliente(pedido) ) ▷◁ cliente )</pre>
+<p class="r">Diego (id 2).</p>
+<h3>(c) Diferencia invertida</h3>
+<p><code>π id_producto(pedido_linea) − π id_producto(producto)</code> = <b>∅</b>: todo producto en una línea existe en el catálogo (clave foránea). Es peligroso porque el vacío parece una respuesta válida ("no hay nada"): no hay error y la pregunta mal formulada pasa inadvertida.</p>
+
+<h2>3. Producto y reuniones</h2>
+<h3>(a)</h3><p><code>cliente × pedido</code> = 4·4 = <b>16</b>. <code>cliente ▷◁ pedido</code> = <b>4</b>: la única columna común es id_cliente y cada pedido tiene exactamente un cliente.</p>
+<h3>(b)</h3><p><code>pedido ▷◁ producto</code>: no comparten atributos, así que la reunión natural degenera en producto cartesiano: 4·6 = <b>24</b>.</p>
+<h3>(c) Factura</h3>
+<p>Da 0 porque <code>cliente</code> y <code>producto</code> comparten <b>nombre</b>: la reunión exige además nombre de cliente = nombre de producto, y nunca ocurre. Se renombra:</p>
+<pre>π ( cliente ▷◁ pedido ▷◁ pedido_linea ▷◁ ρ nombre→producto (producto) )</pre>
+<p class="r">11 filas</p> (una por línea de pedido).
+<h3>(d)</h3><p>Natural: 4+4−1 = <b>7</b> columnas. Theta: <b>8</b> (id_cliente aparece dos veces). Única diferencia: la columna duplicada.</p>
+
+<h2>4. Autorreunión</h2>
+<h3>(a) Empleado con su jefe</h3>
+<pre>π e.nombre, j.nombre ( ρ e(empleado) ▷◁ e.supervisor = j.documento ρ j(empleado) )</pre>
+<p class="r">Paola–Nelson, Iván–Nelson, Tere–Paola, Omar–Paola, Yesid–Iván (5 filas).</p>
+<h3>(b)</h3><p>Falta <b>Nelson</b>: su supervisor es nulo y nulo no es igual a nada. Variante: reunión externa izquierda (<code>⟕</code>) → agrega (Nelson, nulo).</p>
+<h3>(c)</h3><p><code>producto ▷◁ producto</code> reúne por <i>todos</i> los atributos comunes (los tres): cada producto solo coincide consigo mismo → <b>6</b> tuplas (la misma relación). Se necesita renombrar.</p>
+<h3>(d)</h3>
+<pre>ρ a(producto) ▷◁ a.precio &lt; b.precio ρ b(producto)</pre>
+<p>Precios todos distintos → C(6,2) = <b>15</b> parejas.</p>
+
+<h2>5. Reuniones externas</h2>
+<h3>(a)</h3><pre>cliente ⟕ pedido</pre>
+<p><b>5</b> tuplas. La nueva: (2, Diego, no, no, nulo, nulo, nulo, nulo).</p>
+<h3>(b) σ id_sede=1 (cliente ▷◁ pedido)</h3>
+<p>Quedan Sofía (101) y Diego-4 (104). Se pierden <b>Hilda</b> (su pedido es de sede 2) y <b>Diego-2</b> (sin pedidos). Filtrar <i>después</i> de reunir elimina las filas; hay que filtrar antes de la externa:</p>
+<pre>cliente ⟕ σ id_sede=1(pedido)</pre><p>→ 4 tuplas; Hilda y Diego-2 con nulos.</p>
+<h3>(c) Conciliación</h3>
+<p>Se renombra horas (h_prog, h_reloj) y se usa la externa completa por documento:</p>
+<pre>ρ h_prog(programado) ⟗ documento ρ h_reloj(reloj)</pre>
+<div class="t"><table><tr><th>documento</th><th>h_prog</th><th>h_reloj</th><th>Significado</th></tr>
+<tr><td>5002</td><td>36</td><td>nulo</td><td>Programada y no marcó</td></tr>
+<tr><td>5003</td><td>40</td><td>40</td><td>Cumplió</td></tr>
+<tr><td>5004</td><td>24</td><td>20</td><td>Marcó menos de lo asignado</td></tr>
+<tr><td>5006</td><td>nulo</td><td>8</td><td>Marcó sin estar programado</td></tr></table></div>
+<p>La izquierda pierde a 5006 y la derecha a 5002: cada lateral oculta un tipo de hueco. Ojo: sin renombrar, la natural también reúne por <code>horas</code> y 5004 aparecería dos veces, sin cruzar.</p>
+
+<h2>6. División ("todos")</h2>
+<h3>(a)</h3><pre>π id_producto, id_pedido(pedido_linea) ÷ π id_pedido(pedido)</pre>
+<p class="r">Tamal (21)</p>: está en 101, 102, 103 y 104. La Arepa falta en el 102.
+<h3>(b)</h3><p>Divisor = {101, 103}. Pregunta: <i>¿qué productos aparecen en todos los pedidos de Sofía?</i> → <span class="r">Arepa y Tamal</span>.</p>
+<h3>(c)</h3><pre>π id_cliente, id_producto(pedido ▷◁ pedido_linea) ÷ π id_producto(producto)</pre>
+<p class="r">∅.</p> Nadie pidió Buñuelo, así que ningún cliente tiene los seis productos. Es la respuesta correcta, no un error.
+
+<h2>7. Agregación (γ)</h2>
+<h3>(a)</h3><pre>γ id_pedido; COUNT(*) (pedido_linea)</pre><p>101→3, 102→2, 103→2, 104→4.</p>
+<h3>(b)</h3><pre>γ id_pedido; SUM(cantidad*precio) (pedido_linea ▷◁ producto)</pre>
+<p>101→31000, 102→40000, 103→23000, 104→26500. Fuera de Codd: la <b>agregación γ (SUM)</b> y la <b>expresión aritmética</b> cantidad*precio.</p>
+<h3>(c)</h3><pre>γ fecha; COUNT(*) (pedido)</pre><p><b>3</b> tuplas: 101 y 102 comparten fecha (03-02), y se agrupan en una sola.</p>
+<h3>(d)</h3>
+<pre>γ id_cliente, nombre; COUNT(id_pedido) ( cliente ⟕ pedido )</pre>
+<p>Sofía 2, Diego-2 0, Hilda 1, Diego-4 1. <b>Trampa 1:</b> agrupar por <code>nombre</code> fusionaría los dos Diego. <b>Trampa 2:</b> <code>COUNT(*)</code> contaría la fila con nulos de Diego-2 como 1; <code>COUNT(id_pedido)</code> ignora nulos y da 0.</p>
+
+<h2>8. Optimización y limitaciones</h2>
+<h3>(a) Clientes que pidieron tamal</h3>
+<pre>π nombre ( σ prod='Tamal' ( cliente ▷◁ pedido ▷◁ pedido_linea ▷◁ ρ nombre→prod(producto) ) )</pre>
+<p class="r">Sofía, Hilda, Diego (3).</p>
+<pre>Árbol 1 (como se escribió)      Árbol 2 (selección bajada)
+π nombre                        π nombre
+ └ σ prod='Tamal'                └ ▷◁ cliente
+    └ ▷◁ producto                   └ ▷◁ pedido
+       └ ▷◁ pedido_linea               └ ▷◁ pedido_linea
+          └ ▷◁ pedido                     └ σ prod='Tamal'(producto)
+             └ cliente</pre>
+<p>Árbol 1: las reuniones producen 4, 11 y 11 filas; filtra a 4 después de juntar <b>11</b>. Árbol 2: el filtro deja 1 producto y las reuniones producen 4, 4, 4.</p>
+<h3>(b)</h3>
+<p>r(A,B) = {(1,x),(2,y)}, s(B,C) = {(x,7),(y,8)}, L = {A,C}.<br>
+π<sub>A,C</sub>(r ▷◁ s) = {(1,7),(2,8)} → <b>2</b> tuplas.<br>
+π<sub>A</sub>(r) ▷◁ π<sub>C</sub>(s) = {1,2}×{7,8} → <b>4</b> tuplas (sin B no hay con qué reunir). No son equivalentes.</p>
+<h3>(c) Dependientes de Nelson (5001)</h3>
+<pre>N1 = π documento(σ supervisor=5001(empleado))
+N2 = π e.documento(ρ e(empleado) ▷◁ e.supervisor = n.documento ρ n(N1))
+Resultado = N1 ∪ N2</pre>
+<p><b>1</b> reunión. Resultado: Paola, Iván, Tere, Omar, Yesid (5002–5006). Con alguien bajo Tere habría 3 niveles y haría falta otra reunión: el número de reuniones es fijo en la expresión, y la clausura transitiva (profundidad arbitraria) no se puede escribir en álgebra de Codd.</p>
+
+<h2>9. Cálculo relacional de tuplas</h2>
+<h3>(a)</h3>
+<pre>{ c | cliente(c) ∧ ¬∃p ( pedido(p) ∧ p.id_cliente = c.id_cliente ) }</pre>
+<p>Segura: c está acotada a la relación cliente; la negación solo filtra dentro de ese conjunto finito. Resultado: Diego-2.</p>
+<h3>(b)</h3>
+<pre>{ r | producto(r) ∧ ∀p ( pedido(p) → ∃l ( pedido_linea(l) ∧ l.id_pedido = p.id_pedido ∧ l.id_producto = r.id_producto ) ) }</pre>
+<p>Dos restas porque ∀ = ¬∃¬ (dos negaciones anidadas): (1) a todas las parejas producto×pedido se les resta las que sí aparecen en líneas → combinaciones que faltan; (2) esos productos se restan del catálogo.</p>
+</main></body></html>

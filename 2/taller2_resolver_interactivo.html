@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Resuelve el Taller 2 · Álgebra relacional</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fafaf7;--fg:#222;--card:#fff;--ac:#1d5c63;--mut:#666;--code:#eef3f2;--bd:#d9ddd8;--ok:#1f7a3f;--no:#b3261e;--okb:#e3f3e8;--nob:#fbe7e5}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f;--ok:#6fd08c;--no:#ff8a80;--okb:#1d3326;--nob:#3a2220}}
+:root[data-theme="dark"]{--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f;--ok:#6fd08c;--no:#ff8a80;--okb:#1d3326;--nob:#3a2220}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:860px;margin:auto;padding:14px}
+h1{font-size:1.4rem;color:var(--ac);margin:6px 0}
+.bar{height:8px;background:var(--code);border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+#chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#chips button{border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:3px 7px;font:inherit;font-size:.78rem;cursor:pointer}
+#chips .cur{outline:2px solid var(--ac)}#chips .ok{background:var(--okb)}#chips .no{background:var(--nob)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 16px 14px;margin:10px 0}
+.tag{color:var(--ac);font-size:.8rem;font-weight:bold;letter-spacing:.04em;text-transform:uppercase}
+code{background:var(--code);font-family:Menlo,Consolas,monospace;font-size:.86rem;border-radius:4px;padding:1px 4px}
+.opt,.btn{display:block;width:100%;text-align:left;margin:6px 0;border:1px solid var(--bd);background:var(--code);color:var(--fg);border-radius:6px;padding:8px 10px;font:inherit;font-size:.92rem;cursor:pointer}
+.btn{display:inline-block;width:auto;text-align:center;margin-right:6px}.btn.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.opt.ok{background:var(--okb);border-color:var(--ok)}.opt.no{background:var(--nob);border-color:var(--no)}
+input{font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg);width:110px}
+.fb{margin-top:8px;font-weight:bold}.good{color:var(--ok)}.bad{color:var(--no)}
+.sol{display:none;margin-top:10px;padding:8px 12px;background:var(--code);border-left:4px solid var(--ac);border-radius:4px;font-size:.93rem}
+.k{color:var(--mut);font-size:.88rem}
+</style></head><body><main>
+<h1>Resuelve el Taller 2 · Álgebra relacional</h1>
+<p class="k">31 ejercicios, uno por inciso. Responde, mira si acertaste y abre el paso a paso. Datos reconstruidos del solucionario: cliente (4 filas, dos Diego), pedido (4), producto (6), empleado (6).</p>
+<div class="bar"><i id="pb"></i></div><div id="sc" class="k"></div><div id="chips"></div><div id="box"></div>
+<script>
+// [id, pregunta, tipo(m=opciones | n=número), opciones/null, respuesta (m: opción correcta va primera), explicación]
+const Q=[
+['1a','Productos que cuestan menos de 4000: ¿qué expresión?','m',['π nombre ( σ precio<4000 (producto) )','σ precio<4000 ( π nombre (producto) )','π precio ( σ nombre<4000 (producto) )'],0,'σ va primero porque necesita la columna <code>precio</code>; π después la descarta. Resultado: Arepa, Aguapanela y Buñuelo.'],
+['1b','cliente tiene 4 filas y dos son "Diego" (id 2 y 4). ¿Cuántas tuplas da π nombre(cliente)?','n',null,3,'π devuelve un conjunto: los dos Diego quedan idénticos y se colapsan (3). Con π id_cliente,nombre serían 4.'],
+['1c','Se reúne pedido_linea con producto y se filtra cantidad*precio > 10000. De las 11 líneas, ¿cuántas pasan?','n',null,5,'Pasan 101-1 (18000), 101-3 (10500), 102-1 (22000), 102-2 (18000) y 103-1 (14000). Hay que reunir primero porque σ solo ve atributos de su relación.'],
+['2a','Producto nunca pedido: ¿primer paso?','m',['π id_producto(producto) − π id_producto(pedido_linea)','π id_producto(pedido_linea) − π id_producto(producto)','σ id_producto=nulo (producto)'],0,'"Nunca" = todas las claves − las claves que aparecen. Queda el id 25 y al reunir con producto se obtiene Buñuelo.'],
+['2b','Clientes sin pedidos restando por NOMBRE da vacío. ¿Por qué?','m',['"Diego" sí pidió (el id 4) y se lleva también al Diego id 2','Porque cliente está vacío','Porque nombre es clave'],0,'Hay que restar por clave (id_cliente). Resultado correcto: Diego (id 2).'],
+['2c','π id_producto(pedido_linea) − π id_producto(producto) da…','m',['∅, por la clave foránea','Buñuelo','11 filas'],0,'Todo producto de una línea existe en el catálogo. Es peligroso porque el vacío parece una respuesta válida.'],
+['3a','¿Cuántas filas tiene cliente × pedido (4 y 4 filas)?','n',null,16,'|R|·|S| = 4·4.'],
+['3b','pedido y producto no comparten atributos. ¿Cuántas filas da la natural pedido ▷◁ producto (4 y 6 filas)?','n',null,24,'Sin atributos comunes la natural degenera en producto cartesiano: 4·6.'],
+['3c','La factura cliente ▷◁ pedido ▷◁ pedido_linea ▷◁ producto da 0 filas porque cliente y producto comparten…','m',['el atributo nombre','id_cliente','precio'],0,'La natural exige nombre de cliente = nombre de producto. Se renombra con ρ nombre→producto y salen 11 filas.'],
+['3d','cliente y pedido tienen 4 atributos cada uno y comparten 1. ¿Cuántas columnas tiene la reunión natural?','n',null,7,'4+4−1 = 7. La theta tendría 8 (id_cliente repetido).'],
+['4a','Empleado con su jefe (misma tabla) requiere…','m',['Alias con ρ y reunión theta e.supervisor = j.documento','Reunión natural simple','Una diferencia'],0,'Hay que distinguir "empleado" de "jefe" con dos alias. Salen 5 parejas.'],
+['4b','En la lista empleado–jefe falta alguien. ¿Quién y cómo se recupera?','m',['Nelson (supervisor nulo), con reunión externa izquierda','Paola, con reunión externa derecha','Omar, con división'],0,'Nulo no es igual a nada, así que la reunión lo pierde; ⟕ lo trae como (Nelson, nulo).'],
+['4d','a.precio < b.precio con 6 productos de precios distintos. ¿Cuántas parejas?','n',null,15,'C(6,2) = 15. Con ≠ serían 30.'],
+['5a','¿Cuántas tuplas da cliente ⟕ pedido?','n',null,5,'Las 4 de la reunión más Diego (id 2), que no tiene pedidos y queda con nulos.'],
+['5b','Quieres todos los clientes aunque no tengan pedidos en la sede 1. ¿Qué expresión?','m',['cliente ⟕ σ id_sede=1 (pedido)','σ id_sede=1 ( cliente ⟕ pedido )','cliente ▷◁ σ id_sede=1 (pedido)'],0,'Filtrar antes de la externa conserva a todos los clientes (4 tuplas). Filtrar después elimina a Hilda y Diego-2.'],
+['5c','Conciliar horas programadas con horas del reloj por documento exige…','m',['Externa completa ⟗, renombrando las horas','Natural sin renombrar','Producto cartesiano'],0,'Cada externa lateral esconde un tipo de hueco (5002 no marcó, 5006 marcó sin programación). Sin renombrar, 5004 aparecería duplicado.'],
+['6a','¿Qué producto está en TODOS los pedidos (101 a 104)?','m',['Tamal','Arepa','Buñuelo'],0,'Tamal está en los cuatro; la Arepa falta en el 102 (÷ con todos los pedidos como divisor).'],
+['6b','Con divisor {101, 103} (pedidos de Sofía), ¿qué productos salen?','m',['Arepa y Tamal','Solo Tamal','Ninguno'],0,'Cambia el divisor, cambia la pregunta: productos en todos los pedidos de Sofía.'],
+['6c','"Clientes que pidieron todos los productos" da…','m',['∅, porque nadie pidió Buñuelo','Sofía','Todos los clientes'],0,'Es la respuesta correcta, no un error.'],
+['7a','γ id_pedido; COUNT(*) (pedido_linea): ¿cuántas líneas tiene el pedido 104?','n',null,4,'101→3, 102→2, 103→2, 104→4.'],
+['7b','γ id_pedido; SUM(cantidad*precio): ¿cuánto suma el pedido 102?','n',null,40000,'101→31000, 102→40000, 103→23000, 104→26500. Se reúne con producto para tener el precio.'],
+['7c','γ fecha; COUNT(*) (pedido): ¿cuántos grupos salen?','n',null,3,'101 y 102 comparten fecha y caen en un solo grupo.'],
+['7d','Con cliente ⟕ pedido, ¿qué usas para que Diego-2 dé 0 pedidos?','m',['COUNT(id_pedido)','COUNT(*)','SUM(id_cliente)'],0,'COUNT(*) contaría su fila de nulos como 1. Además se agrupa por (id_cliente, nombre) para no fusionar los dos Diego.'],
+['8a','Árbol 1 de "clientes que pidieron tamal": ¿cuántas filas tienen las reuniones intermedias antes del filtro final (4, 11, 11…)?','n',null,11,'Se juntan 11 filas y recién entonces se filtra a 4. El árbol 2 baja σ y genera 4, 4, 4.'],
+['8b','r(A,B)={(1,x),(2,y)}, s(B,C)={(x,7),(y,8)}. ¿Cuántas tuplas da π A(r) ▷◁ π C(s)?','n',null,4,'Sin B no hay atributo común: producto de {1,2}×{7,8}. π A,C(r ▷◁ s) da 2, así que no son equivalentes.'],
+['8c','¿Por qué el álgebra de Codd no pide los dependientes de Nelson a cualquier profundidad?','m',['El número de reuniones es fijo y falta recursión','Por los nulos','Falta la proyección'],0,'Se resuelve con N1 ∪ N2 a un nivel; para profundidad arbitraria se necesita recursión (WITH RECURSIVE).'],
+['9a','¿Por qué {c | cliente(c) ∧ ¬∃p (pedido(p) ∧ p.id_cliente = c.id_cliente)} es segura?','m',['c está acotada a la relación cliente','Porque usa ∃','Porque usa negación'],0,'La negación solo filtra dentro de un conjunto finito. Resultado: Diego-2.'],
+['9b','En el cálculo, ∀x P(x) se reescribe como…','m',['¬∃x ¬P(x)','∃x P(x)','¬∀x ¬P(x)'],0,'Por eso la división se resuelve con dos restas anidadas.']
+];
+const st=Q.map(()=>null);let cur=0;
+const chips=document.getElementById('chips'),box=document.getElementById('box');
+Q.forEach((q,i)=>{const b=document.createElement('button');b.textContent=q[0];b.onclick=()=>go(i);chips.appendChild(b)});
+function upd(){[...chips.children].forEach((b,i)=>b.className=(i==cur?'cur ':'')+(st[i]===true?'ok':st[i]===false?'no':''));
+ const d=st.filter(x=>x!==null).length,g=st.filter(x=>x===true).length;document.getElementById('pb').style.width=d/Q.length*100+'%';
+ document.getElementById('sc').textContent=d+' de '+Q.length+' respondidos · '+g+' acertados al primer intento'}
+function go(i){cur=i;const q=Q[i],done=st[i]!==null;
+ let h=`<div class="c"><div class="tag">Ejercicio ${q[0]}</div><p>${q[1]}</p>`;let ord=[];
+ if(q[2]=='m'){ord=q[3].map((t,k)=>[t,k]).sort(()=>Math.random()-.5);h+='<div id="op">'+ord.map(([t,k])=>`<button class="opt" data-k="${k}">${t}</button>`).join('')+'</div>'}
+ else h+='<input id="in" type="number" inputmode="numeric" placeholder="Tu respuesta"> <button class="btn p" id="ck">Comprobar</button>';
+ h+=`<div class="fb" id="fb"></div><p><button class="btn" id="sv">Ver paso a paso</button><button class="btn p" id="nx">Siguiente →</button></p><div class="sol" id="so">${q[5]}</div></div>`;
+ box.innerHTML=h;const fb=document.getElementById('fb');
+ const res=(ok,txt)=>{if(st[i]===null)st[i]=ok;fb.className='fb '+(ok?'good':'bad');fb.textContent=txt;upd()};
+ if(q[2]=='m')box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,ok=k==q[4];b.classList.add(ok?'ok':'no');res(ok,ok?'¡Correcto!':'No es esa. Prueba con otra opción o abre el paso a paso.')});
+ else{const chk=()=>{const v=document.getElementById('in').value;if(v==='')return;const ok=+v==q[4];res(ok,ok?'¡Correcto!':'No coincide. Recalcula fila por fila o abre el paso a paso.')};document.getElementById('ck').onclick=chk;document.getElementById('in').onkeydown=e=>{if(e.key=='Enter')chk()}}
+ document.getElementById('sv').onclick=()=>{const s=document.getElementById('so');s.style.display=s.style.display=='block'?'none':'block';if(st[i]===null){st[i]=false;upd()}};
+ document.getElementById('nx').onclick=()=>go((i+1)%Q.length);upd()}
+go(0);
+</script></main></body></html>

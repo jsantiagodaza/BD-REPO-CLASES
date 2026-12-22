@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Álgebra relacional con tablas</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fafaf7;--fg:#222;--card:#fff;--ac:#1d5c63;--mut:#777;--bd:#d9ddd8;--ok:#d8f0dc;--hd:#cfe8ea;--g1:#fde2e2;--g2:#e2ecfd;--g3:#fdf3d3;--g4:#e6f5dc}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--bd:#33403f;--ok:#21452a;--hd:#1f4a50;--g1:#4a2626;--g2:#25364f;--g3:#4a4222;--g4:#2b4426}}
+:root[data-theme="dark"]{--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--bd:#33403f;--ok:#21452a;--hd:#1f4a50;--g1:#4a2626;--g2:#25364f;--g3:#4a4222;--g4:#2b4426}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Georgia,serif}
+main{max-width:900px;margin:auto;padding:16px}
+h1{font-size:1.5rem;color:var(--ac)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 14px 14px;margin:16px 0}
+h2{font-size:1.15rem;margin:.4rem 0}h2 b{font-size:1.5rem;color:var(--ac);margin-right:6px}
+code{background:var(--hd);padding:2px 6px;border-radius:4px;font-family:Menlo,Consolas,monospace;font-size:.85rem}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row>div{overflow-x:auto}.row small{display:block;color:var(--mut);font-size:.78rem}
+.ar{font-size:1.8rem;color:var(--ac)}
+table{border-collapse:collapse;font-size:.85rem}td,th{border:1px solid var(--bd);padding:2px 8px;text-align:center}
+th{background:var(--bd)}th.h{background:var(--hd);color:var(--ac)}
+tr.k td{background:var(--ok)}tr.x td{opacity:.35;text-decoration:line-through}
+tr.g1 td{background:var(--g1)}tr.g2 td{background:var(--g2)}tr.g3 td{background:var(--g3)}tr.g4 td{background:var(--g4)}
+td i{color:var(--mut);font-style:normal}p.n{margin:8px 0 0;font-size:.9rem}.lg{font-size:.88rem;color:var(--mut)}
+</style></head><body><main>
+<h1>Álgebra relacional con tablas</h1>
+<p class="lg">Todos los resultados se calculan en esta página con los datos del taller. <b>Verde</b> = fila que entra al resultado · <span style="text-decoration:line-through;opacity:.5">tachada</span> = fila descartada · <b>∅</b> = NULL · encabezado azul = columna usada.</p>
+<div id="o"></div>
+<script>
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const dedup=r=>r.filter((x,i)=>r.findIndex(y=>eq(x,y))===i);
+const pi=(c,r)=>dedup(r.map(x=>Object.fromEntries(c.map(k=>[k,x[k]]))));
+const rho=(m,r)=>r.map(x=>Object.fromEntries(Object.entries(x).map(([k,v])=>[m[k]||k,v])));
+const prod=(r,s)=>r.flatMap(a=>s.map(b=>({...a,...b})));
+const com=(r,s)=>Object.keys(r[0]).filter(k=>k in s[0]);
+const join=(r,s)=>{const cm=com(r,s);return r.flatMap(a=>s.filter(b=>cm.every(k=>a[k]===b[k])).map(b=>({...a,...b})))};
+const left=(r,s)=>{const cm=com(r,s),nul=Object.fromEntries(Object.keys(s[0]).filter(k=>!(k in r[0])).map(k=>[k,null]));
+ return r.flatMap(a=>{const m=s.filter(b=>cm.every(k=>a[k]===b[k]));return m.length?m.map(b=>({...a,...b})):[{...a,...nul}]})};
+const dif=(r,s)=>r.filter(x=>!s.some(y=>eq(x,y)));
+const inter=(r,s)=>r.filter(x=>s.some(y=>eq(x,y)));
+
+function T(rows,cols,o={}){cols=cols||Object.keys(rows[0]);
+ return '<table><tr>'+cols.map(c=>`<th class="${(o.hc||[]).includes(c)?'h':''}">${c}</th>`).join('')+'</tr>'+
+ rows.map(r=>`<tr class="${o.rc?o.rc(r)||'':''}">`+cols.map(c=>`<td>${r[c]===null?'<i>∅</i>':r[c]}</td>`).join('')+'</tr>').join('')+'</table>'}
+function card(sym,tit,expr,parts,note){const h=parts.map(p=>p==='>'?'<div class="ar">→</div>':`<div><small>${p[0]}</small>${p[1]}</div>`).join('');
+ document.getElementById('o').insertAdjacentHTML('beforeend',`<div class="c"><h2><b>${sym}</b>${tit}</h2><code>${expr}</code><div class="row" style="margin-top:10px">${h}</div><p class="n">${note}</p></div>`)}
+
+const C=[[1,'Sofía','sí'],[2,'Diego','no'],[3,'Hilda','sí'],[4,'Diego','no']].map(([a,b,c])=>({id_cliente:a,nombre:b,es_frecuente:c}));
+const P=[[101,1,1],[102,3,2],[103,1,2],[104,4,1]].map(([a,b,c])=>({id_pedido:a,id_cliente:b,id_sede:c}));
+const PR=[[20,'Arepa',3500],[21,'Tamal',9000],[22,'Sancocho',22000],[23,'Mazamorra',4500],[24,'Aguapanela',2500],[25,'Buñuelo',1800]].map(([a,b,c])=>({id_producto:a,nombre:b,precio:c}));
+const L=[[101,1,2,21],[101,2,1,24],[101,3,3,20],[102,1,1,22],[102,2,2,21],[103,1,4,20],[103,2,1,21],[104,1,1,21],[104,2,2,23],[104,3,1,20],[104,4,2,24]].map(([a,b,c,d])=>({id_pedido:a,num_linea:b,cantidad:c,id_producto:d}));
+
+// σ
+let r=C.filter(x=>x.es_frecuente==='sí');
+card('σ','Selección: filtra filas',"σ es_frecuente='sí' (cliente)",[['cliente',T(C,0,{hc:['es_frecuente'],rc:x=>x.es_frecuente==='sí'?'k':'x'})],'>',['resultado',T(r)]],'Se decide fila por fila. Las columnas no cambian: solo hay menos filas.');
+// π
+const seen=new Set();
+card('π','Proyección: elige columnas',"π nombre (cliente)",[['cliente',T(C,0,{hc:['nombre'],rc:x=>seen.has(x.nombre)?'x':(seen.add(x.nombre),'k')})],'>',['resultado',T(pi(['nombre'],C))]],'Quedan 3 filas, no 4: los dos «Diego» quedaron iguales y la proyección elimina duplicados. Con <code>π id_cliente, nombre</code> habría 4.');
+// ρ
+const C2=C.map(x=>({id_cliente:x.id_cliente,nombre:x.nombre}));
+card('ρ','Renombrar',"ρ nombre→nombre_cliente (cliente)",[['antes',T(C2,0,{hc:['nombre']})],'>',['después',T(rho({nombre:'nombre_cliente'},C2),0,{hc:['nombre_cliente']})]],'Los datos son idénticos y solo cambia el nombre de la columna. Sirve para evitar choques de nombres y para comparar una tabla consigo misma.');
+// conjuntos
+const A=pi(['id_cliente'],C),B=pi(['id_cliente'],P);
+card('∪ ∩ −','Operaciones de conjuntos',"π id_cliente(cliente)  −  π id_cliente(pedido)",[['r = clientes',T(A,0,{rc:x=>B.some(y=>eq(x,y))?'':'k'})],['s = quienes pidieron',T(B)],'>',['r − s',T(dif(A,B))],['r ∩ s',T(inter(A,B))],['r ∪ s',T(dif(A,[]).concat(A.filter(()=>0)).length?dedup([...A,...B]):A)]],'Verde en r = filas que no están en s (la diferencia). Para «nunca pidió» el resultado es el cliente 2.');
+// ×
+const X=[{cliente:'Sofía'},{cliente:'Diego'}],Y=[{producto:'Arepa'},{producto:'Tamal'}];
+card('×','Producto cartesiano',"cliente × producto",[['2 clientes',T(X)],['2 productos',T(Y)],'>',['2 × 2 = 4 filas',T(prod(X,Y))]],'Cada fila de la izquierda se empareja con cada una de la derecha. Con 4 clientes y 6 productos habría 24 filas.');
+// ▷◁
+let j=join(C,P);
+card('▷◁','Reunión natural',"cliente ▷◁ pedido",[['cliente',T(C,['id_cliente','nombre'],{hc:['id_cliente'],rc:x=>j.some(y=>y.id_cliente===x.id_cliente)?'k':'x'})],['pedido',T(P,0,{hc:['id_cliente']})],'>',['resultado: 4 filas',T(j)]],'Se emparejan las filas con el mismo <code>id_cliente</code> y esa columna aparece una sola vez. El cliente 2 (tachado) no tiene pedidos y por eso desaparece.');
+// ⟕
+card('⟕','Reunión externa izquierda',"cliente ⟕ pedido",[['cliente',T(C,['id_cliente','nombre'],{hc:['id_cliente']})],['pedido',T(P,0,{hc:['id_cliente']})],'>',['resultado: 5 filas',T(left(C.map(x=>({id_cliente:x.id_cliente,nombre:x.nombre})),P),0,{rc:x=>x.id_pedido===null?'k':''})]],'Igual que la reunión, pero el cliente 2 se conserva con NULL (∅) en las columnas del pedido. La fila verde es la que la reunión normal no daba.');
+// ÷
+const has=(p,q)=>L.some(l=>l.id_pedido===p&&l.id_producto===q),ps=[101,102,103,104];
+let m='<table><tr><th>producto \\ pedido</th>'+ps.map(p=>`<th class="h">${p}</th>`).join('')+'</tr>'+PR.map(q=>{const ok=ps.every(p=>has(p,q.id_producto));return `<tr class="${ok?'k':''}"><td>${q.id_producto} ${q.nombre}</td>`+ps.map(p=>`<td>${has(p,q.id_producto)?'✓':'·'}</td>`).join('')+'</tr>'}).join('')+'</table>';
+card('÷','División: «en todos»',"π id_producto,id_pedido(pedido_linea) ÷ π id_pedido(pedido)",[['¿qué producto está en cada pedido?',m],'>',['resultado',T([{id_producto:21,nombre:'Tamal'}])]],'Cada ✓ es una fila de <code>pedido_linea</code>. Solo se queda el producto cuya fila está completa de ✓ (Tamal). La Arepa falla en el pedido 102.');
+// γ
+const LI=L.map(l=>{const p=PR.find(q=>q.id_producto===l.id_producto);return{id_pedido:l.id_pedido,cantidad:l.cantidad,precio:p.precio,importe:l.cantidad*p.precio}});
+const tot=ps.map(p=>({id_pedido:p,total:LI.filter(l=>l.id_pedido===p).reduce((s,l)=>s+l.importe,0)}));
+card('γ','Agrupación y agregación',"γ id_pedido; SUM(cantidad*precio) (pedido_linea ▷◁ producto)",[['filas, coloreadas por grupo',T(LI,0,{hc:['id_pedido'],rc:x=>'g'+(x.id_pedido-100)})],'>',['una fila por grupo',T(tot,0,{rc:x=>'g'+(x.id_pedido-100)})]],'Primero se forman los grupos (mismo <code>id_pedido</code>, mismo color) y después cada grupo se resume en una fila con la suma de sus importes.');
+</script></main></body></html>

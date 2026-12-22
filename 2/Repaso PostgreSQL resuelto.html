@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Repaso PostgreSQL resuelto</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fafaf7;--fg:#222;--card:#fff;--ac:#1d5c63;--mut:#666;--code:#eef3f2;--bd:#d9ddd8;--warn:#fdf0d5}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f;--warn:#3a321c}}
+:root[data-theme="dark"]{--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f;--warn:#3a321c}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 52px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Georgia,serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:4}
+main{max-width:860px;margin:auto;padding:12px 14px 40px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 0;z-index:3}
+nav a,nav button{white-space:nowrap;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:5px 11px;border-radius:16px;text-decoration:none;font:inherit;font-size:.84rem;cursor:pointer}
+h1{font-size:1.45rem;color:var(--ac);margin:8px 0}h2{margin-top:2rem;border-bottom:2px solid var(--ac);padding-bottom:4px;font-size:1.2rem}
+details{background:var(--card);border:1px solid var(--bd);border-radius:8px;margin:10px 0;padding:2px 14px}
+summary{cursor:pointer;padding:8px 0;font-weight:bold;color:var(--ac)}summary small{display:block;color:var(--mut);font-weight:normal;font-size:.88rem}
+pre{position:relative;background:var(--code);font:.84rem/1.45 Menlo,Consolas,monospace;border-radius:6px;padding:9px 10px;overflow-x:auto;margin:8px 0}
+code{background:var(--code);font-family:Menlo,Consolas,monospace;font-size:.86rem;border-radius:4px;padding:1px 4px}
+.n{background:var(--warn);border-radius:6px;padding:6px 12px;margin:8px 0;font-size:.93rem}
+.cp{float:right;font:.72rem Arial,sans-serif;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:4px;padding:1px 6px;cursor:pointer;margin-left:8px}
+.k{color:var(--mut);font-size:.9rem}
+</style></head><body><main>
+<h1>Repaso de PostgreSQL (DDL y DML), resuelto</h1>
+<p class="k">Cada inciso trae la respuesta, el código y el porqué. Toca un título para abrir o cerrar. El código se puede copiar y probar en un psql o en Supabase.</p>
+<nav id="nav"></nav><div id="out"></div>
+<script>
+const c=s=>'<pre><button class="cp">copiar</button>'+s.trim().replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre>';
+const S=[
+['1 · Tipos de datos',[
+['1(a)','Entero para un identificador que pasará de 2 mil millones','Usa <b>bigint</b> (8 bytes, hasta ≈ 9,2·10¹⁸). <code>integer</code> ocupa 4 bytes y llega a 2 147 483 647. Si se usa y se pasa, la inserción <b>falla</b> con <code>ERROR: integer out of range</code>; no se trunca ni da la vuelta. Con identificadores automáticos: <code>bigint GENERATED ALWAYS AS IDENTITY</code> (o <code>bigserial</code>).'],
+['1(b)','Honorario: numeric(10,2) o double precision','<b>numeric(10,2)</b>. Es decimal exacto: suma céntimos sin error. <code>double precision</code> es coma flotante binaria y no representa exactamente 0,1 ni 0,2, así que <code>0.1 + 0.2</code> da 0.30000000000000004 y los errores se acumulan al sumar miles de honorarios. Con dinero siempre numeric.'],
+['1(c)','Mayor valor de numeric(8,3)','8 dígitos en total y 3 decimales dejan 5 enteros: el mayor es <b>99999.999</b>. Los dígitos que sobran a la <b>derecha</b> se redondean (<code>1.23456</code> → <code>1.235</code>). Los que sobran a la <b>izquierda</b> no caben: <code>ERROR: numeric field overflow</code>.'],
+['1(d)','Los tres tipos de texto','<b>varchar(20)</b> para la tarjeta profesional (hasta 20 caracteres). <b>text</b> para la observación sin límite. Evitaría siempre <b>char(n)</b>: rellena con espacios y en PostgreSQL no da ventaja de rendimiento ni de espacio.'],
+['1(e)','Literal de la fecha del 5 de febrero de 2026',c("DATE '2026-02-05'")+'Formato ISO (AAAA-MM-DD), no ambiguo. <code>\'05/02/2026\'</code> depende de <code>DateStyle</code>: con el valor por defecto (MDY) se lee como 2 de mayo, y en otro servidor sería 5 de febrero, o dar error.'],
+['1(f)','Columna activo con valor por omisión',c("activo boolean NOT NULL DEFAULT true")+'El <code>DEFAULT</code> hace que un veterinario nuevo quede activo sin que nadie lo indique; el <code>NOT NULL</code> evita el estado "no sé".']]],
+['2 · CREATE TABLE y restricciones',[
+['2(a)','Tabla especialidad',c(`CREATE TABLE especialidad (
+  id_especialidad integer PRIMARY KEY,
+  nombre          varchar(40) NOT NULL
+);`)+'<code>PRIMARY KEY</code> ya implica <code>NOT NULL</code> y <code>UNIQUE</code>.'],
+['2(b)','UNIQUE en la tarjeta profesional',c("tarjeta_profesional varchar(20) UNIQUE")+'Sigue siendo posible que <b>varios veterinarios tengan tarjeta NULL</b>: para UNIQUE, un NULL nunca es igual a otro NULL. Para cumplir la promesa de verdad: <code>varchar(20) NOT NULL UNIQUE</code>.'],
+['2(c)','CHECK del honorario',c("honorario numeric(10,2) CONSTRAINT honorario_positivo CHECK (honorario > 0)")+'Sin <code>NOT NULL</code> entra de todos modos una fila con <b>honorario NULL</b>: el CHECK da "desconocido" (ni verdadero ni falso) y PostgreSQL lo acepta.'],
+['2(d)','Ventajas de nombrar la restricción','① El error dice <code>violates check constraint "honorario_positivo"</code>: se entiende la regla del negocio. ② Se puede referenciar después: <code>ALTER TABLE … DROP CONSTRAINT honorario_positivo</code>. (También sirve de documentación y mantiene el mismo nombre en todos los entornos.)'],
+['2(e)','La tabla veterinario completa',c(`CREATE TABLE veterinario (
+  id_veterinario      integer PRIMARY KEY,
+  nombre              varchar(50) NOT NULL,
+  tarjeta_profesional varchar(20) NOT NULL UNIQUE,
+  honorario           numeric(10,2) NOT NULL
+                      CONSTRAINT honorario_positivo CHECK (honorario > 0),
+  activo              boolean NOT NULL DEFAULT true,
+  id_especialidad     integer NOT NULL
+                      REFERENCES especialidad (id_especialidad) ON DELETE RESTRICT,
+  id_jefe             integer
+                      REFERENCES veterinario (id_veterinario) ON DELETE SET NULL
+);`)+'<code>id_jefe</code> admite NULL (no todos tienen jefe) y apunta a la propia tabla (autorreferencia).'],
+['2(f)','Tabla turno (restricción de tabla)',c(`CREATE TABLE turno (
+  id_veterinario integer NOT NULL
+                 REFERENCES veterinario (id_veterinario) ON DELETE CASCADE,
+  dia            date NOT NULL,
+  hora_inicio    time NOT NULL,
+  hora_fin       time NOT NULL,
+  PRIMARY KEY (id_veterinario, dia),
+  CONSTRAINT fin_posterior CHECK (hora_fin > hora_inicio)
+);`)],
+['2(g)','Columna o final de tabla','<b>Regla:</b> si la restricción involucra una sola columna va junto a ella; si involucra dos o más columnas (clave primaria compuesta, CHECK que compara columnas) va al final como restricción de tabla.']]],
+['3 · Claves foráneas y ON DELETE',[
+['3(a)','A qué puede apuntar una FK','A una columna (o conjunto) <b>PRIMARY KEY o UNIQUE</b> de la tabla referenciada, porque debe identificar una única fila. Si apunta a una columna cualquiera: <code>ERROR: there is no unique constraint matching given keys for referenced table</code>.'],
+['3(b)','ON DELETE RESTRICT',c("id_especialidad integer NOT NULL REFERENCES especialidad (id_especialidad) ON DELETE RESTRICT")],
+['3(c)','ON DELETE CASCADE',c("id_veterinario integer NOT NULL REFERENCES veterinario (id_veterinario) ON DELETE CASCADE")+'<div class="n">Se declara con cuidado porque <b>borra datos en silencio</b> y puede encadenarse (borrar un padre arrastra hijos, nietos…). Solo se usa cuando el hijo no tiene sentido sin el padre.</div>'],
+['3(d)','ON DELETE SET NULL',c("id_jefe integer REFERENCES veterinario (id_veterinario) ON DELETE SET NULL")+'La columna debe <b>admitir NULL</b> (sin <code>NOT NULL</code>): si no, la acción no podría ponerle NULL y el borrado fallaría.'],
+['3(e)','Sin ON DELETE','Se aplica <code>NO ACTION</code> (el valor por omisión): el borrado se <b>rechaza</b> si hay filas que apuntan a la fila borrada. Orden de creación: primero las tablas <b>apuntadas</b> (padres: especialidad), luego las que las referencian (hijas: veterinario, turno). Para borrar, el orden inverso.']]],
+['4 · ALTER TABLE y DROP',[
+['4(a)','ADD COLUMN',c("ALTER TABLE veterinario ADD COLUMN correo varchar(120);")],
+['4(b)','SET NOT NULL en tres pasos',c(`ALTER TABLE veterinario ADD COLUMN correo varchar(120);      -- 1. nace NULL
+UPDATE veterinario SET correo = 'pendiente@veterinaria.com'
+ WHERE correo IS NULL;                                        -- 2. rellenar
+ALTER TABLE veterinario ALTER COLUMN correo SET NOT NULL;     -- 3. cerrar`)+'No se puede en un solo paso porque las filas que ya existen no tienen valor: agregar la columna con <code>NOT NULL</code> o aplicar <code>SET NOT NULL</code> con NULLs presentes da error. Hay que rellenar antes (el paso 1 es el de 4(a); aquí se repite para ver la secuencia).'],
+['4(c)','ADD CONSTRAINT',c("ALTER TABLE veterinario ADD CONSTRAINT correo_con_arroba CHECK (correo LIKE '%@%');")],
+['4(d)','ALTER COLUMN … TYPE',c(`ALTER TABLE veterinario ALTER COLUMN nombre TYPE varchar(80);   -- ampliar: seguro
+ALTER TABLE veterinario ALTER COLUMN nombre TYPE varchar(10);   -- reducir`)+'Ampliar nunca pierde datos. Reducir a 10 <b>falla</b> si algún nombre tiene más de 10 caracteres (<code>value too long for type character varying(10)</code>); solo funciona si todos caben.'],
+['4(e)','RENAME COLUMN',c("ALTER TABLE veterinario RENAME COLUMN correo TO email;")+'Se rompen las consultas de la aplicación y el código que usa el nombre viejo (<code>SELECT correo …</code>). El gestor no puede avisar porque ese código vive <b>fuera de la base de datos</b>, o dentro de funciones como texto sin dependencias registradas.'],
+['4(f)','DROP CONSTRAINT y DROP COLUMN',c(`ALTER TABLE veterinario DROP CONSTRAINT correo_con_arroba;
+ALTER TABLE veterinario DROP COLUMN email;`)+'Tras el rename, la columna se llama <code>email</code>; la restricción conserva su nombre.'],
+['4(g)','DROP TABLE y CASCADE',c("DROP TABLE veterinario;")+'El servidor contesta algo así: <code>ERROR: cannot drop table veterinario because other objects depend on it</code>, <code>DETAIL: constraint … on table turno depends on table veterinario</code> y <code>HINT: Use DROP … CASCADE to drop the dependent objects too.</code><div class="n">No conviene hacerle caso a la última línea: <code>CASCADE</code> elimina en silencio las claves foráneas y las vistas que dependen de la tabla, y <b>pierdes integridad referencial</b> sin revisarlo. Lo prudente es borrar o modificar primero lo dependiente (turno, vistas) de forma consciente.</div>']]],
+['5 · INSERT, UPDATE y DELETE',[
+['5(a)','INSERT de dos filas',c(`INSERT INTO especialidad (id_especialidad, nombre)
+VALUES (1, 'Cirugía'), (2, 'Dermatología');`)+'Una sola sentencia es <b>atómica</b>: entran las dos o ninguna. Con dos sentencias separadas, si la segunda falla la primera ya quedó guardada.'],
+['5(b)','Por qué nombrar las columnas','Sin nombrarlas, los valores se asignan por <b>posición</b>. Si alguien agrega una columna en el medio, cada valor cae en una columna distinta de la prevista: o falla por tipo o cantidad, o peor, entra en silencio en la columna equivocada. Con las columnas nombradas el INSERT sigue funcionando y la columna nueva toma su DEFAULT (o NULL).'],
+['5(c)','DEFAULT como valor',c(`INSERT INTO veterinario
+  (id_veterinario, nombre, tarjeta_profesional, honorario, activo, id_especialidad, id_jefe)
+VALUES
+  (10, 'Ana Ruiz', 'TP-0001', 80000.00, DEFAULT, 1, NULL);`)+'<code>DEFAULT</code> hace que <code>activo</code> tome <code>true</code>.'],
+['5(d)','UPDATE con WHERE',c("UPDATE veterinario SET honorario = honorario * 1.05 WHERE id_veterinario = 10;")+'Sin el <code>WHERE</code> el aumento del 5 % se aplicaría a <b>todos</b> los veterinarios.'],
+['5(e)','DELETE con WHERE',c(`DELETE FROM especialidad WHERE id_especialidad = 2;  -- funciona
+DELETE FROM especialidad WHERE id_especialidad = 1;  -- ERROR`)+'La 2 no la usa ningún veterinario y se borra. La 1 la usa el veterinario 10 (5(c)) y su FK es <code>ON DELETE RESTRICT</code>, así que el servidor responde <code>violates foreign key constraint</code>.']]],
+['6 · Vacunas y aplicaciones',[
+['6','Las dos sentencias CREATE TABLE',c(`CREATE TABLE vacuna (
+  id_vacuna   integer PRIMARY KEY,
+  nombre      varchar(50) NOT NULL,
+  precio      numeric(12,2) NOT NULL
+              CONSTRAINT precio_positivo CHECK (precio > 0),
+  obligatoria boolean NOT NULL DEFAULT false,
+  CONSTRAINT vacuna_nombre_unico UNIQUE (nombre)
+);
+
+CREATE TABLE aplicacion (
+  id_aplicacion integer PRIMARY KEY,
+  fecha         date NOT NULL
+                CONSTRAINT fecha_no_futura CHECK (fecha <= CURRENT_DATE),
+  id_vacuna     integer NOT NULL
+                REFERENCES vacuna (id_vacuna) ON DELETE RESTRICT
+);`)+'<b>Orden:</b> primero <code>vacuna</code> y después <code>aplicacion</code>, porque la clave foránea de aplicación apunta a vacuna y el gestor exige que la tabla apuntada exista ya (si no: <code>relation "vacuna" does not exist</code>). Se nombran las reglas de negocio (<code>precio_positivo</code>, <code>vacuna_nombre_unico</code>, <code>fecha_no_futura</code>) y <code>ON DELETE RESTRICT</code> impide borrar una vacuna ya aplicada.<div class="n">Nota: un CHECK con <code>CURRENT_DATE</code> solo se evalúa al insertar o actualizar, no se revalida con el paso del tiempo.</div>']]],
+['7 · Restricción UNIQUE que falla',[
+['7','Estado de la tabla y arreglo','<b>En una frase:</b> la tabla quedó exactamente como estaba (las 4 filas, sin la restricción): la sentencia falló completa y PostgreSQL no creó el índice único.<br>Hay que eliminar el duplicado antes de volver a intentar. Si la vacuna 3 ya tiene aplicaciones, la FK <code>RESTRICT</code> impide borrarla, así que primero se reasignan:'+c(`BEGIN;
+UPDATE aplicacion SET id_vacuna = 1 WHERE id_vacuna = 3;   -- mover las aplicaciones a la fila que se conserva
+DELETE FROM vacuna WHERE id_vacuna = 3;                    -- quitar el duplicado
+ALTER TABLE vacuna ADD CONSTRAINT vacuna_nombre_unico UNIQUE (nombre);
+COMMIT;`)+'Alternativa si no eran la misma vacuna: renombrar una (<code>UPDATE vacuna SET nombre = \'Triple canina plus\' WHERE id_vacuna = 3;</code>) en lugar de borrarla. En PostgreSQL el DDL es transaccional, así que todo dentro de <code>BEGIN … COMMIT</code> queda en bloque o no queda.']]]];
+const out=document.getElementById('out'),nav=document.getElementById('nav');
+S.forEach((s,i)=>{nav.insertAdjacentHTML('beforeend',`<a href="#s${i}">${s[0].split(' · ')[0]}</a>`);
+ out.insertAdjacentHTML('beforeend',`<h2 id="s${i}">${s[0]}</h2>`+s[1].map(q=>`<details open><summary>${q[0]}<small>${q[1]}</small></summary>${q[2]}</details>`).join(''))});
+const t=document.createElement('button');t.textContent='Cerrar todo';let o=true;t.onclick=()=>{o=!o;document.querySelectorAll('details').forEach(d=>d.open=o);t.textContent=o?'Cerrar todo':'Abrir todo'};nav.appendChild(t);
+document.addEventListener('click',e=>{if(e.target.classList.contains('cp')){const p=e.target.parentElement,x=p.textContent.replace(/^copiar/,'');navigator.clipboard&&navigator.clipboard.writeText(x).then(()=>{e.target.textContent='✓';setTimeout(()=>e.target.textContent='copiar',1200)})}});
+</script></main></body></html>

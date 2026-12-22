@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parcial — Álgebra relacional</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f5;--fg:#1f2430;--card:#fff;--ac:#2f4f9e;--mut:#5d6575;--code:#eceff6;--bd:#d6dae3;--ok:#1c6b43}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14171d;--fg:#e5e8ef;--card:#1b1f27;--ac:#9db8ff;--mut:#a0a8b8;--code:#252a35;--bd:#343b4a;--ok:#7fd6a5}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14171d;--fg:#e5e8ef;--card:#1b1f27;--ac:#9db8ff;--mut:#a0a8b8;--code:#252a35;--bd:#343b4a;--ok:#7fd6a5}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:auto;padding:16px 16px 48px}
+h1{font:600 1.6rem/1.2 Georgia,serif;color:var(--ac);margin:.4rem 0}
+h2{font:600 1.15rem Georgia,serif;margin:2rem 0 .3rem;border-bottom:2px solid var(--ac);padding-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+h2 small{font:400 .85rem system-ui;color:var(--mut);white-space:nowrap}
+h3{font-size:1rem;margin:1rem 0 .2rem}
+p{margin:.3rem 0 .6rem}
+.k{color:var(--mut);font-size:.93rem}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 14px 10px;margin:10px 0}
+code,pre{background:var(--code);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem;border-radius:4px}
+code{padding:1px 4px}pre{padding:8px;overflow-x:auto;margin:.4rem 0}
+.db{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.t{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;font-size:.85rem}
+caption{text-align:left;font-weight:600;font-size:.85rem;padding:2px 0;font-family:ui-monospace,Menlo,monospace}
+td,th{border:1px solid var(--bd);padding:2px 8px}th{background:var(--code)}
+.n{color:var(--mut);font-style:italic}
+.q{margin:.5rem 0}.q b{color:var(--ac)}
+.pts{color:var(--mut);font-size:.85rem}
+details.s{border:2px solid var(--ac);border-radius:10px;padding:0 14px;margin-top:2.5rem;background:var(--card)}
+details.s>summary{cursor:pointer;font:600 1.2rem Georgia,serif;color:var(--ac);padding:12px 0}
+summary:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.r{color:var(--ok);font-weight:600}
+.tr{border-left:4px solid #b4761b;background:var(--code);padding:4px 10px;margin:.4rem 0;font-size:.92rem}
+</style></head><body><main>
+
+<h1>Parcial — Álgebra relacional</h1>
+<p class="k">Base de Datos I · Tiempo sugerido: 90 minutos · Valor: 100 puntos · Sin calculadora de SQL: todo se resuelve con álgebra o cálculo relacional. Las soluciones están al final, en el bloque desplegable.</p>
+
+<div class="c"><h3>Instrucciones</h3><ol>
+<li>Notación: π proyección, σ selección, ▷◁ reunión natural, ρ renombrar, γ agrupación, ⟕ ⟖ ⟗ externas, ÷ división, × producto. Las relaciones son conjuntos (sin duplicados).</li>
+<li>En cada punto escribe la <b>expresión</b> y el <b>resultado</b> (tuplas o cantidad), mostrando el conteo paso a paso.</li>
+<li>Los datos se leen tal cual: nombres repetidos, atributos con el mismo nombre en varias relaciones y valores nulos son parte del examen.</li></ol></div>
+
+<h2>Esquema y datos <small>taller mecánico</small></h2>
+<div class="db">
+<div class="t"><table><caption>mecanico</caption><tr><th>id_mec</th><th>nombre</th><th>especialidad</th><th>jefe</th></tr>
+<tr><td>1</td><td>Ana</td><td>Motor</td><td class="n">nulo</td></tr><tr><td>2</td><td>Beto</td><td>Frenos</td><td>1</td></tr><tr><td>3</td><td>Cira</td><td>Motor</td><td>1</td></tr><tr><td>4</td><td>Dante</td><td>Eléctrico</td><td>2</td></tr><tr><td>5</td><td>Eva</td><td>Frenos</td><td>2</td></tr></table></div>
+<div class="t"><table><caption>cliente</caption><tr><th>id_cli</th><th>nombre</th><th>ciudad</th></tr>
+<tr><td>10</td><td>Luis</td><td>Cali</td></tr><tr><td>11</td><td>Marta</td><td>Bogotá</td></tr><tr><td>12</td><td>Luis</td><td>Bogotá</td></tr><tr><td>13</td><td>Nora</td><td>Cali</td></tr></table></div>
+<div class="t"><table><caption>vehiculo</caption><tr><th>placa</th><th>marca</th><th>id_cli</th></tr>
+<tr><td>AAA111</td><td>Mazda</td><td>10</td></tr><tr><td>BBB222</td><td>Kia</td><td>11</td></tr><tr><td>CCC333</td><td>Mazda</td><td>12</td></tr><tr><td>DDD444</td><td>Renault</td><td>12</td></tr></table></div>
+<div class="t"><table><caption>orden</caption><tr><th>id_orden</th><th>placa</th><th>id_mec</th><th>fecha</th></tr>
+<tr><td>901</td><td>AAA111</td><td>2</td><td>03-01</td></tr><tr><td>902</td><td>AAA111</td><td>3</td><td>03-05</td></tr><tr><td>903</td><td>BBB222</td><td>2</td><td>03-05</td></tr><tr><td>904</td><td>CCC333</td><td>4</td><td>03-09</td></tr><tr><td>905</td><td>BBB222</td><td>5</td><td>03-12</td></tr></table></div>
+<div class="t"><table><caption>repuesto</caption><tr><th>id_rep</th><th>nombre</th><th>precio</th></tr>
+<tr><td>R1</td><td>Filtro</td><td>20000</td></tr><tr><td>R2</td><td>Pastilla</td><td>80000</td></tr><tr><td>R3</td><td>Bujía</td><td>15000</td></tr><tr><td>R4</td><td>Batería</td><td>250000</td></tr><tr><td>R5</td><td>Correa</td><td>60000</td></tr></table></div>
+<div class="t"><table><caption>orden_rep</caption><tr><th>id_orden</th><th>id_rep</th><th>cant</th></tr>
+<tr><td>901</td><td>R1</td><td>1</td></tr><tr><td>901</td><td>R2</td><td>2</td></tr><tr><td>902</td><td>R1</td><td>1</td></tr><tr><td>902</td><td>R3</td><td>4</td></tr><tr><td>903</td><td>R2</td><td>1</td></tr><tr><td>904</td><td>R4</td><td>1</td></tr><tr><td>904</td><td>R1</td><td>1</td></tr><tr><td>905</td><td>R2</td><td>2</td></tr><tr><td>905</td><td>R1</td><td>1</td></tr><tr><td>905</td><td>R3</td><td>4</td></tr></table></div>
+<div class="t"><table><caption>garantia</caption><tr><th>id_rep</th><th>meses</th></tr>
+<tr><td>R1</td><td>6</td></tr><tr><td>R2</td><td>12</td></tr><tr><td>R4</td><td>24</td></tr><tr><td>R6</td><td>3</td></tr></table></div>
+</div>
+<p class="k">Claves: mecanico(id_mec), jefe → mecanico; cliente(id_cli); vehiculo(placa), id_cli → cliente; orden(id_orden), placa → vehiculo, id_mec → mecanico; repuesto(id_rep); orden_rep(id_orden, id_rep). En garantia, id_rep no tiene restricción de clave foránea.</p>
+
+<h2>1. Selección y proyección <small>10 pts</small></h2>
+<p class="q"><b>(a)</b> (3) Nombres de los repuestos con precio entre 20000 y 100000, ambos inclusive.</p>
+<p class="q"><b>(b)</b> (3) ¿Cuántas tuplas tienen <code>π nombre(cliente)</code>, <code>π ciudad(cliente)</code> y <code>π nombre,ciudad(cliente)</code>? Explica por qué.</p>
+<p class="q"><b>(c)</b> (4) ¿Qué líneas de <code>orden_rep</code> tienen un importe (cant × precio) mayor a 100000? Escribe la expresión y señala qué operación no pertenece al álgebra de Codd.</p>
+
+<h2>2. Diferencia <small>12 pts</small></h2>
+<p class="q"><b>(a)</b> (3) Repuestos que nunca se han usado en una orden.</p>
+<p class="q"><b>(b)</b> (5) Clientes que no tienen ningún vehículo Renault. Un compañero restó por <b>nombre</b> en vez de por clave: escribe su expresión, di qué obtiene y qué pierde.</p>
+<p class="q"><b>(c)</b> (4) Mecánicos que no son jefe de nadie. Advierte dos detalles: los atributos a restar, y qué pasaría con el nulo.</p>
+
+<h2>3. Producto y reuniones <small>12 pts</small></h2>
+<p class="q"><b>(a)</b> (3) Cardinalidad de <code>cliente × vehiculo</code> y de <code>cliente ▷◁ vehiculo</code>.</p>
+<p class="q"><b>(b)</b> (3) Cardinalidad de <code>vehiculo ▷◁ orden</code> y de <code>orden ▷◁ repuesto</code>.</p>
+<p class="q"><b>(c)</b> (4) Se quiere (nombre del mecánico, nombre del repuesto) por cada línea de cada orden. La expresión <code>mecanico ▷◁ orden ▷◁ orden_rep ▷◁ repuesto</code> devuelve 0 filas. Explica por qué, corrígela y da el número de filas.</p>
+<p class="q"><b>(d)</b> (2) Número de columnas de <code>cliente ▷◁ vehiculo</code> y de la reunión theta equivalente <code>cliente ▷◁ cliente.id_cli = vehiculo.id_cli vehiculo</code>.</p>
+
+<h2>4. Autorreunión <small>14 pts</small></h2>
+<p class="q"><b>(a)</b> (3) Pares (mecánico, su jefe) con nombres. ¿Quién falta y cómo se recupera?</p>
+<p class="q"><b>(b)</b> (3) Pares de mecánicos distintos con el mismo jefe, sin repetir la pareja en orden inverso.</p>
+<p class="q"><b>(c)</b> (4) Pares (mecánico, jefe de su jefe).</p>
+<p class="q"><b>(d)</b> (4) Todos los subordinados de Ana (id 1) a cualquier nivel con las expresiones que necesites. ¿Cuántas reuniones usaste y por qué no sirve para una jerarquía de profundidad desconocida?</p>
+
+<h2>5. Reuniones externas <small>12 pts</small></h2>
+<p class="q"><b>(a)</b> (3) Cardinalidad de <code>cliente ⟕ vehiculo</code> y la tupla que no existe en la reunión natural.</p>
+<p class="q"><b>(b)</b> (5) Comparar <code>σ marca='Mazda'(cliente ⟕ vehiculo)</code> con <code>cliente ⟕ σ marca='Mazda'(vehiculo)</code>: cardinalidad y contenido de cada una. ¿Cuál responde “todos los clientes, con su Mazda si tienen”?</p>
+<p class="q"><b>(c)</b> (4) Concilia repuestos con garantías: <code>repuesto ⟗ garantia</code>. Muestra el resultado, e interpreta cada fila con nulos. Cardinalidad de ⟕ y ⟖.</p>
+
+<h2>6. División <small>10 pts</small></h2>
+<p class="q"><b>(a)</b> (3) Repuestos usados en <b>todas</b> las órdenes del vehículo BBB222 (con el nombre).</p>
+<p class="q"><b>(b)</b> (4) Mecánicos que han atendido todas las marcas de vehículos que tienen órdenes. ¿Qué cambia si el divisor se toma de <code>vehiculo</code>?</p>
+<p class="q"><b>(c)</b> (3) Mecánicos que han usado todos los repuestos usados en la orden 904.</p>
+
+<h2>7. Agregación <small>14 pts</small></h2>
+<p class="q"><b>(a)</b> (2) Número de líneas por orden.</p>
+<p class="q"><b>(b)</b> (3) Total (cant × precio) de cada orden.</p>
+<p class="q"><b>(c)</b> (4) Total facturado por cliente, incluidos los clientes sin ingresos. Identifica dos trampas (agrupación y atributos en común).</p>
+<p class="q"><b>(d)</b> (2) Promedio de los totales por orden.</p>
+<p class="q"><b>(e)</b> (3) Mecánicos con más de una orden.</p>
+
+<h2>8. Optimización y equivalencias <small>10 pts</small></h2>
+<p class="q"><b>(a)</b> (6) Nombre de los clientes cuyo vehículo recibió una Batería. Dibuja el árbol directo (reunir todo y filtrar al final) y el optimizado (selección hacia las hojas) y cuenta las tuplas intermedias de cada reunión.</p>
+<p class="q"><b>(b)</b> (4) ¿Es cierto que <code>π<sub>A</sub>(r − s) = π<sub>A</sub>(r) − π<sub>A</sub>(s)</code> para r, s con esquema (A, B)? Demuéstralo o da un contraejemplo.</p>
+
+<h2>9. Cálculo relacional de tuplas <small>6 pts</small></h2>
+<p class="q"><b>(a)</b> (2) Vehículos sin ninguna orden.</p>
+<p class="q"><b>(b)</b> (4) Mecánicos que han atendido todos los vehículos Kia. ¿Qué devuelve la consulta si no existiera ningún Kia?</p>
+
+<details class="s"><summary>Soluciones (ábrelas al terminar)</summary>
+
+<h2>1. Selección y proyección</h2>
+<h3>(a)</h3><pre>π nombre ( σ precio ≥ 20000 ∧ precio ≤ 100000 (repuesto) )</pre>
+<p class="r">Filtro (20000), Pastilla (80000), Correa (60000).</p> Bujía (15000) y Batería (250000) quedan fuera.
+<h3>(b)</h3><p><b>3, 2 y 4.</b> nombre: Luis, Marta, Nora (los dos Luis colapsan). ciudad: Cali, Bogotá. (nombre, ciudad): los dos Luis difieren en ciudad, así que se conservan las 4 tuplas.</p>
+<h3>(c)</h3><pre>σ cant*precio &gt; 100000 ( orden_rep ▷◁ repuesto )</pre>
+<p>Importes: 901-R1 20000; 901-R2 160000 ✓; 902-R1 20000; 902-R3 60000; 903-R2 80000; 904-R4 250000 ✓; 904-R1 20000; 905-R2 160000 ✓; 905-R1 20000; 905-R3 60000. <span class="r">3 líneas: (901,R2), (904,R4), (905,R2).</span> Fuera de Codd: la expresión aritmética <code>cant*precio</code> (selección extendida). La selección sola no ve <code>precio</code>: hay que reunir primero.</p>
+
+<h2>2. Diferencia</h2>
+<h3>(a)</h3><pre>π nombre ( ( π id_rep(repuesto) − π id_rep(orden_rep) ) ▷◁ repuesto )</pre><p class="r">Correa (R5).</p>
+<h3>(b)</h3><pre>π nombre ( ( π id_cli(cliente) − π id_cli(σ marca='Renault'(vehiculo)) ) ▷◁ cliente )</pre>
+<p class="r">Luis (10), Marta, Nora.</p> El Renault es de Luis (12). Restando por nombre: <code>π nombre(cliente) − π nombre(cliente ▷◁ σ marca='Renault'(vehiculo))</code> = {Luis, Marta, Nora} − {Luis} = {Marta, Nora}. <b>Pierde a Luis (10)</b>, que sí cumple, porque comparte nombre con Luis (12).
+<h3>(c)</h3><pre>π id_mec(mecanico) − ρ jefe→id_mec( π jefe(mecanico) )</pre>
+<p>Los esquemas deben ser compatibles: se renombra <code>jefe</code> a <code>id_mec</code>. π jefe = {nulo, 1, 2}; {1,2,3,4,5} − {1,2} = {3,4,5}: <span class="r">Cira, Dante, Eva.</span> El nulo no coincide con ningún id y no estorba aquí.</p>
+<div class="tr">En SQL, el equivalente con <code>NOT IN</code> devolvería vacío por el nulo en <code>jefe</code>: cualquier comparación con nulo es desconocida.</div>
+
+<h2>3. Producto y reuniones</h2>
+<h3>(a)</h3><p>× = 4·4 = <b>16</b>. ▷◁ comparte <code>id_cli</code> y cada vehículo tiene un solo cliente: <b>4</b>.</p>
+<h3>(b)</h3><p><b>5</b> (cada orden tiene un vehículo: comparten <code>placa</code>). <code>orden ▷◁ repuesto</code> no comparte atributos, degenera en producto: 5·5 = <b>25</b>.</p>
+<h3>(c)</h3><p>La reunión acumulada trae <code>nombre</code> del mecánico y luego <code>repuesto</code> también tiene <code>nombre</code>: la natural exige que coincidan y un mecánico nunca se llama como un repuesto → <b>0</b>.</p>
+<pre>π mec, rep ( ρ nombre→mec(mecanico) ▷◁ orden ▷◁ orden_rep ▷◁ ρ nombre→rep(repuesto) )</pre>
+<p class="r">10 filas</p> (una por línea de orden_rep).
+<h3>(d)</h3><p>Natural: 3+3−1 = <b>5</b>. Theta: <b>6</b> (id_cli aparece dos veces).</p>
+
+<h2>4. Autorreunión</h2>
+<h3>(a)</h3><pre>π e.nombre, j.nombre ( ρ e(mecanico) ▷◁ e.jefe = j.id_mec ρ j(mecanico) )</pre>
+<p class="r">(Beto,Ana), (Cira,Ana), (Dante,Beto), (Eva,Beto).</p> Falta <b>Ana</b> (jefe nulo, y nulo no es igual a nada). Con <code>⟕</code> se agrega (Ana, nulo): 5 filas.
+<h3>(b)</h3><pre>π a.nombre, b.nombre ( ρ a(mecanico) ▷◁ a.jefe = b.jefe ∧ a.id_mec &lt; b.id_mec ρ b(mecanico) )</pre>
+<p class="r">(Beto,Cira), (Dante,Eva).</p> El <code>&lt;</code> evita auto-parejas y duplicados invertidos.
+<h3>(c)</h3><pre>π e.nombre, k.nombre ( ρ e(mecanico) ▷◁ e.jefe = j.id_mec ρ j(mecanico) ▷◁ j.jefe = k.id_mec ρ k(mecanico) )</pre>
+<p class="r">(Dante,Ana), (Eva,Ana).</p> Beto y Cira llegan a Ana, cuyo jefe es nulo: no hay tercera copia que coincida.
+<h3>(d)</h3><pre>N1 = π id_mec ( σ jefe=1 (mecanico) )                  = {2, 3}
+N2 = π e.id_mec ( ρ e(mecanico) ▷◁ e.jefe = n.id_mec ρ n(N1) ) = {4, 5}
+Resultado = N1 ∪ N2 = {2,3,4,5}</pre>
+<p class="r">Beto, Cira, Dante, Eva.</p> Una reunión. Con un nivel más haría falta otra: el número de reuniones queda fijo en la expresión, y la <b>clausura transitiva</b> (profundidad arbitraria) no se puede expresar en álgebra de Codd.</p>
+
+<h2>5. Reuniones externas</h2>
+<h3>(a)</h3><p><b>5</b> tuplas (Luis-12 tiene 2 vehículos). La nueva: (13, Nora, Cali, nulo, nulo).</p>
+<h3>(b)</h3><p>Primera: <code>cliente ⟕ vehiculo</code> tiene 5 filas y el σ deja solo (10,AAA111) y (12,CCC333): <b>2</b> tuplas; Marta y Nora desaparecen. Segunda: el σ actúa antes de la externa, sobre {AAA111, CCC333}: <b>4</b> tuplas: (10, AAA111), (11, nulo), (12, CCC333), (13, nulo). <span class="r">La segunda</span> responde la pregunta.</p>
+<div class="tr">Filtrar después de una reunión externa vuelve a convertirla en interna: el nulo no cumple la condición.</div>
+<h3>(c)</h3>
+<div class="t"><table><tr><th>id_rep</th><th>nombre</th><th>precio</th><th>meses</th><th>Lectura</th></tr>
+<tr><td>R1</td><td>Filtro</td><td>20000</td><td>6</td><td>con garantía</td></tr><tr><td>R2</td><td>Pastilla</td><td>80000</td><td>12</td><td>con garantía</td></tr>
+<tr><td>R3</td><td>Bujía</td><td>15000</td><td class="n">nulo</td><td>sin garantía registrada</td></tr><tr><td>R4</td><td>Batería</td><td>250000</td><td>24</td><td>con garantía</td></tr>
+<tr><td>R5</td><td>Correa</td><td>60000</td><td class="n">nulo</td><td>sin garantía registrada</td></tr>
+<tr><td>R6</td><td class="n">nulo</td><td class="n">nulo</td><td>3</td><td>garantía de un repuesto que no existe (dato huérfano)</td></tr></table></div>
+<p><b>⟗ = 6, ⟕ = 5, ⟖ = 4.</b> Cada lateral esconde un tipo de hueco: la izquierda pierde R6; la derecha pierde R3 y R5.</p>
+
+<h2>6. División</h2>
+<h3>(a)</h3><pre>π nombre ( ( π id_rep, id_orden(orden_rep) ÷ π id_orden( σ placa='BBB222'(orden) ) ) ▷◁ repuesto )</pre>
+<p>Divisor {903, 905}. 903 usó {R2}; 905 usó {R2, R1, R3}. Intersección: <span class="r">Pastilla (R2).</span></p>
+<h3>(b)</h3><pre>π id_mec, marca(orden ▷◁ vehiculo) ÷ π marca(orden ▷◁ vehiculo)</pre>
+<p>Divisor {Mazda, Kia}. Pares: (2,Mazda), (3,Mazda), (2,Kia), (4,Mazda), (5,Kia). Solo el mecánico 2 tiene ambas: <span class="r">Beto.</span> Con el divisor <code>π marca(vehiculo)</code> = {Mazda, Kia, Renault}, nadie atendió Renault: <b>∅</b>. “Todos” depende de qué conjunto se use como universo.</p>
+<h3>(c)</h3><pre>π id_mec, id_rep(orden ▷◁ orden_rep) ÷ π id_rep( σ id_orden=904(orden_rep) )</pre>
+<p>Divisor {R4, R1}. Beto: {R1,R2}; Cira: {R1,R3}; Dante: {R4,R1} ✓; Eva: {R2,R1,R3}. <span class="r">Dante.</span></p>
+
+<h2>7. Agregación</h2>
+<h3>(a)</h3><pre>γ id_orden; COUNT(*) (orden_rep)</pre><p>901→2, 902→2, 903→1, 904→2, 905→3 (suma 10).</p>
+<h3>(b)</h3><pre>γ id_orden; SUM(cant*precio) (orden_rep ▷◁ repuesto)</pre>
+<p>901→160000+20000 = <b>180000</b>; 902→20000+60000 = <b>80000</b>; 903→<b>80000</b>; 904→250000+20000 = <b>270000</b>; 905→160000+20000+60000 = <b>240000</b>. Suma: 850000.</p>
+<h3>(c)</h3><pre>γ id_cli, nombre; SUM(cant*precio) ( cliente ⟕ vehiculo ⟕ orden ⟕ orden_rep ⟕ ρ nombre→rep(repuesto) )</pre>
+<p>Luis (10): 901+902 = <b>260000</b>. Marta: 903+905 = <b>320000</b>. Luis (12): 904 = <b>270000</b> (DDD444 no aporta). Nora: <b>nulo</b> (sin ingresos; 0 con un coalesce).</p>
+<div class="tr"><b>Trampa 1:</b> agrupar por <code>nombre</code> fusionaría los dos Luis (530000). <b>Trampa 2:</b> sin renombrar el <code>nombre</code> del repuesto, la reunión natural final también iguala nombres de cliente y de repuesto, y se pierden todas las filas.</div>
+<h3>(d)</h3><pre>γ ; AVG(total) ( γ id_orden; SUM(cant*precio)→total (orden_rep ▷◁ repuesto) )</pre>
+<p>850000 / 5 = <span class="r">170000</span>. Se agrega sobre una agregación: no es el promedio de las líneas.</p>
+<h3>(e)</h3><pre>π id_mec ( σ n &gt; 1 ( γ id_mec; COUNT(*)→n (orden) ) )</pre>
+<p>Beto (2: 901 y 903); Cira, Dante y Eva tienen 1 cada una. <span class="r">Beto.</span></p>
+
+<h2>8. Optimización y equivalencias</h2>
+<h3>(a)</h3>
+<pre>Árbol directo                          Árbol optimizado
+π nombre                               π nombre
+ └ σ rep='Batería'                      └ ▷◁ cliente        →1
+    └ ▷◁ ρ nombre→rep(repuesto) →10        └ ▷◁ vehiculo    →1
+       └ ▷◁ orden_rep          →10            └ ▷◁ orden    →1
+          └ ▷◁ orden           → 5               └ ▷◁ orden_rep →1
+             └ ▷◁ vehiculo     → 4                  └ σ rep='Batería'(ρ nombre→rep(repuesto)) →1
+                └ cliente</pre>
+<p>Directo: reuniones de <b>4, 5, 10, 10</b> filas y el filtro deja 1. Optimizado: el filtro deja 1 repuesto y las reuniones producen <b>1, 1, 1, 1</b>. Resultado: <span class="r">Luis (12)</span>.</p>
+<h3>(b)</h3><p><b>No es cierto.</b> Contraejemplo: r = {(1,x)}, s = {(1,y)}. r − s = {(1,x)}, así que π<sub>A</sub>(r − s) = {1}. Pero π<sub>A</sub>(r) − π<sub>A</sub>(s) = {1} − {1} = ∅. Al proyectar se pierde B y la diferencia “borra” el 1. Lo que sí vale es π<sub>A</sub>(r) − π<sub>A</sub>(s) ⊆ π<sub>A</sub>(r − s).</p>
+
+<h2>9. Cálculo relacional de tuplas</h2>
+<h3>(a)</h3><pre>{ v | vehiculo(v) ∧ ¬∃o ( orden(o) ∧ o.placa = v.placa ) }</pre><p class="r">DDD444.</p> Segura: v está acotada a vehiculo.
+<h3>(b)</h3>
+<pre>{ m | mecanico(m) ∧ ∀v ( ( vehiculo(v) ∧ v.marca = 'Kia' ) → ∃o ( orden(o) ∧ o.id_mec = m.id_mec ∧ o.placa = v.placa ) ) }</pre>
+<p>El único Kia es BBB222, con órdenes 903 (mecánico 2) y 905 (mecánico 5): <span class="r">Beto y Eva.</span> Si no existiera ningún Kia, el antecedente sería siempre falso y el ∀ se cumple por vacuidad: devolvería <b>los 5 mecánicos</b>.</p>
+</details>
+</main></body></html>

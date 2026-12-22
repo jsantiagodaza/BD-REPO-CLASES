@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- saved from url=(0057)http://127.0.0.1:3000/taller.html?vscode-livepreview=true -->
+<html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><script type="text/javascript" src="./Taller 2 — Álgebra relacional paso a paso_files/___vscode_livepreview_injected_script"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taller 2 — Álgebra relacional paso a paso</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fafaf7;--fg:#222;--card:#fff;--ac:#1d5c63;--mut:#666;--code:#eef3f2;--bd:#d9ddd8;--step-bg:#f0f4f4}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f;--step-bg:#1a2425}}
+:root[data-theme="dark"]{--bg:#15191a;--fg:#e6e8e6;--card:#1d2324;--ac:#6cc4cc;--mut:#9aa;--code:#262f30;--bd:#33403f;--step-bg:#1a2425}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,serif}
+main{max-width:900px;margin:auto;padding:16px}
+h1{font-size:1.8rem;color:var(--ac);border-bottom:3px solid var(--ac);padding-bottom:8px}
+h2{margin-top:2.5rem;border-bottom:2px solid var(--ac);padding-bottom:4px;color:var(--ac)}
+h3{font-size:1.1rem;margin:1.4rem 0 .4rem;color:var(--fg)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 16px 14px;margin:14px 0}
+.step-box{background:var(--step-bg);border-left:4px solid var(--ac);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+code,pre{background:var(--code);font-family:Menlo,Consolas,monospace;font-size:.88rem;border-radius:4px}
+code{padding:1px 4px}pre{padding:10px;overflow-x:auto}
+.t{overflow-x:auto}table{border-collapse:collapse;font-size:.9rem;margin:8px 0}td,th{border:1px solid var(--bd);padding:4px 10px}th{background:var(--code)}
+.k{color:var(--mut);font-size:.92rem}.r{color:var(--ac);font-weight:bold}
+ul{margin:6px 0;padding-left:20px}
+li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Taller 2 — Álgebra Relacional: Guía de Resolución Paso a Paso</h1>
+<p class="k">Este documento detalla la metodología y el razonamiento analítico detrás de cada solución del taller de álgebra relacional. Notación utilizada: $\pi$ (proyección), $\sigma$ (selección), $\bowtie$ (reunión natural), $\rho$ (renombrar), $\gamma$ (agrupación), $\ \ \$ (reuniones externas), $\div$ (división).</p>
+<div class="c">
+  <h3>Estrategia general para resolver consultas relacionales</h3>
+  <ol>
+    <li><b>Identifica el objetivo y las tablas involucradas:</b> Pregúntate qué información final quieres ver ($\pi$) y de qué tablas provienen esos datos.</li>
+    <li><b>Analiza los atributos homónimos (trampa clásica):</b> Antes de hacer una reunión natural ($\bowtie$), revisa si las tablas comparten nombres de columnas que <i>no</i> sean claves foráneas. Si es así, debes usar el operador de renombre ($\rho$).</li>
+    <li><b>Filtros y condiciones ($\sigma$):</b> Determina si necesitas descartar filas antes o después de combinar las relaciones.</li>
+    <li><b>Casos especiales:</b> "Nunca / Ninguno" se resuelve con diferencia de claves. "Todos" se resuelve con división ($\div$).</li>
+  </ol>
+</div>
+<h2>1. Selección y Proyección</h2>
+<h3>(a) Productos que cuestan menos de 4000</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><b>Objetivo:</b> Filtrar filas de la tabla <code>producto</code> donde el precio sea menor a 4000, y mostrar únicamente el nombre.</li>
+    <li><b>Paso 1 (Filtro):</b> Aplicamos la selección ($\sigma$) sobre la relación base: $\sigma_{precio &lt; 4000}(producto)$.</li>
+    <li><b>Paso 2 (Proyección):</b> De esas filas filtradas, extraemos solo la columna de interés con $\pi$: $\pi_{nombre}(\sigma_{precio &lt; 4000}(producto))$.</li>
+  </ul>
+</div>
+<pre>π nombre ( σ precio &lt; 4000 (producto) )</pre>
+<p class="r">Resultado: Arepa (3500), Aguapanela (2500), Buñuelo (1800).</p>
+<h3>(b) ¿Por qué cambian las tuplas al proyectar nombres duplicados?</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><code>π nombre(cliente)</code> produce <b>3 tuplas</b> (Sofía, Diego, Hilda). ¿Por qué? Porque en el conjunto de clientes hay dos personas llamadas "Diego" (con diferente ID). El álgebra relacional opera sobre conjuntos matemáticos, por lo que elimina automáticamente los duplicados idénticos resultantes.</li>
+    <li><code>π id_cliente, nombre(cliente)</code> produce <b>4 tuplas</b>. Al incluir la clave primaria (<code>id_cliente</code>), cada tupla es única y no hay elementos para colapsar.</li>
+  </ul>
+</div>
+<h3>(c) Productos con importe mayor a 10000</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><b>Problema:</b> <code>cantidad</code> vive en <code>pedido_linea</code> y <code>precio</code> vive en <code>producto</code>. Una selección simple ($\sigma$) solo puede evaluar atributos de su propia relación.</li>
+    <li><b>Paso 1 (Reunión):</b> Unimos ambas tablas mediante la reunión natural ($\bowtie$) para que cada línea de pedido tenga al alcance el precio de su producto.</li>
+    <li><b>Paso 2 (Cálculo y filtro):</b> Aplicamos la condición aritmética sobre el producto del importe: $\sigma_{cantidad \cdot precio &gt; 10000}(pedido\_linea \bowtie producto)$.</li>
+  </ul>
+</div>
+<pre>σ cantidad*precio &gt; 10000 ( pedido_linea ▷◁ producto )</pre>
+<p class="r">Operación extendida fuera del modelo puro de Codd (incorporación de aritmética y agregados).</p>
+<h2>2. Diferencia ("Nunca")</h2>
+<h3>(a) Producto nunca pedido</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><b>Objetivo:</b> Encontrar aquellos productos que no aparecen en ninguna línea de pedido.</li>
+    <li><b>Paso 1:</b> Extraer todos los identificadores de productos existentes en el catálogo: $\pi_{id\_producto}(producto)$.</li>
+    <li><b>Paso 2:</b> Extraer todos los identificadores de productos que sí han sido pedidos: $\pi_{id\_producto}(pedido\_linea)$.</li>
+    <li><b>Paso 3 (Resta de claves):</b> Restar al total de productos aquellos que tienen transacciones. Esto nos da los IDs huérfanos.</li>
+    <li><b>Paso 4:</b> Reunir ese ID resultante con la tabla <code>producto</code> para recuperar su nombre descriptivo.</li>
+  </ul>
+</div>
+<pre>π nombre ( ( π id_producto(producto) − π id_producto(pedido_linea) ) ▷◁ producto )</pre>
+<p class="r">Resultado: Buñuelo (id 25).</p>
+<h3>(b) Clientes sin pedidos (Cuidado con restar por nombres)</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li>Si restamos proyectando por <code>nombre</code>, el sistema comete un error lógico: el "Diego" que sí hizo pedidos (id 4) mataría al "Diego" que no hizo pedidos (id 2), vaciando el resultado erróneamente.</li>
+    <li><b>Solución correcta:</b> Restar estrictamente por la clave primaria (<code>id_cliente</code>) y luego proyectar el nombre.</li>
+  </ul>
+</div>
+<pre>π nombre ( ( π id_cliente(cliente) − π id_cliente(pedido) ) ▷◁ cliente )</pre>
+<p class="r">Resultado: Diego (id 2).</p>
+<h2>3. Producto y Reuniones</h2>
+<h3>(a) Cliente y Pedido</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><code>cliente × pedido</code> genera un producto cartesiano puro ($4 \times 4 = 16$ tuplas), cruzando cada cliente con cada pedido sin importar si coinciden.</li>
+    <li><code>cliente ▷◁ pedido</code> realiza una reunión natural a través de su columna común (<code>id_cliente</code>). Como cada pedido pertenece exactamente a un cliente, el resultado se reduce a 4 tuplas coherentes.</li>
+  </ul>
+</div>
+<h3>(c) Construcción de la Factura Completa</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><b>El problema oculto:</b> Las tablas <code>cliente</code> y <code>producto</code> comparten el atributo <code>nombre</code> (nombre de persona vs nombre de producto). Si haces un <code>cliente ▷◁ pedido ▷◁ pedido_linea ▷◁ producto</code> directo, la reunión exigirá que el nombre de la persona sea igual al nombre del producto, arrojando 0 filas.</li>
+    <li><b>Solución:</b> Renombrar temporalmente el atributo conflictivo del producto usando el operador $\rho$: $\rho_{nombre \to producto}(producto)$.</li>
+  </ul>
+</div>
+<pre>π (...) ( cliente ▷◁ pedido ▷◁ pedido_linea ▷◁ ρ nombre→producto (producto) )</pre>
+<h2>4. Autorreunión (Self-Join)</h2>
+<h3>(a) Empleado con su jefe</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li>Una tabla no puede unirse consigo misma directamente sin colisionar los nombres de sus columnas.</li>
+    <li><b>Solución:</b> Duplicar conceptualmente la tabla renombrándola en dos roles: empleados ($e$) y jefes ($j$).</li>
+    <li>Reunimos conectando el supervisor del empleado con el documento del jefe: $e.supervisor = j.documento$.</li>
+  </ul>
+</div>
+<pre>π e.nombre, j.nombre ( ρ e(empleado) ▷◁ e.supervisor = j.documento ρ j(empleado) )</pre>
+<h2>5. Reuniones Externas</h2>
+<h3>(b) Filtrado correcto con Outer Join</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li><b>Error común:</b> Aplicar <code>σ id_sede=1</code> <i>después</i> de una reunión natural o externa elimina los nulos y destruye el propósito del Outer Join.</li>
+    <li><b>Solución:</b> Filtrar la tabla derecha <i>antes</i> de realizar la reunión externa izquierda ($\$), asegurando que los registros huérfanos se mantengan intactos con valores nulos.</li>
+  </ul>
+</div>
+<pre>cliente ⟕ σ id_sede=1(pedido)</pre>
+<h2>6. División ("Todos")</h2>
+<h3>(a) ¿Qué productos están en todos los pedidos?</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li>El operador de división ($\div$) responde a preguntas del tipo "¿qué elementos se relacionan con *absolutamente todos* los elementos del divisor?".</li>
+    <li>Dividimos la relación que contiene la relación binaria (id_producto, id_pedido) entre el conjunto completo de pedidos existentes.</li>
+  </ul>
+</div>
+<pre>π id_producto, id_pedido(pedido_linea) ÷ π id_pedido(pedido)</pre>
+<p class="r">Resultado: Tamal (pedido 21).</p>
+<h2>7. Agregación ($\gamma$)</h2>
+<h3>(d) Conteo seguro con nulos</h3>
+<div class="step-box">
+  <b>Paso a paso:</b>
+  <ul>
+    <li>Al hacer una reunión externa para incluir clientes sin pedidos, se generan filas con valores nulos.</li>
+    <li>Usar <code>COUNT(*)</code> contaría al cliente sin pedidos como 1 por culpa de la tupla nula.</li>
+    <li>Usando <code>COUNT(id_pedido)</code>, el motor ignora los nulos y devuelve correctamente un conteo de 0 pedidos para esos casos.</li>
+  </ul>
+</div>
+<pre>γ id_cliente, nombre; COUNT(id_pedido) ( cliente ⟕ pedido )</pre>
+<h2>8. Optimización de Árboles</h2>
+<div class="step-box">
+  <b>Paso a paso de la heurística de optimización:</b>
+  <ul>
+    <li><b>Regla de oro:</b> "Empujar las selecciones ($\sigma$) lo más abajo posible en el árbol".</li>
+    <li>Al filtrar el producto por su nombre <i>antes</i> de realizar las pesadas reuniones con las tablas de pedidos, reducimos drásticamente el tamaño temporal de las relaciones intermedias, ahorrando ciclos de procesamiento masivos.</li>
+  </ul>
+</div>
+</main>
+
+</body></html>
