@@ -1,0 +1,324 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resumen de sustentación</title><style>dt{margin-top:8px}dd{margin:2px 0 0 14px}code{overflow-wrap:anywhere}h4{margin-bottom:0}:root{color-scheme:light dark}body{font:15px/1.55 system-ui,sans-serif;max-width:860px;margin:auto;padding:16px}h2{border-bottom:3px solid #0f6b5c;margin-top:32px}article{border:1px solid #8885;border-radius:10px;padding:0 14px;margin:14px 0}pre{background:#8881;padding:10px;border-radius:8px;overflow-x:auto;font:12px/1.5 ui-monospace,Consolas,monospace}.a,.p{border-left:4px solid #0f6b5c;background:#0f6b5c1c;padding:8px 12px}.a{border-color:#b7791f;background:#b7791f22}</style><body><h1>Sustentación: código, qué hace y por qué</h1><div class="a"><b>Antes:</b> restaura la base (la demo no se repite igual) y ejecuta bloque por bloque.</div><p><b>Función:</b> la llamas tú. <b>Trigger:</b> se ejecuta solo al insertar, actualizar o borrar. <b>Transacción:</b> todo o nada.</p><h2>Funciones</h2><article><h3>Vista v_consumo_producto</h3><pre>-- Ingredientes que consume UNA unidad de cada producto (expande los combos).
+CREATE VIEW v_consumo_producto AS
+SELECT id_producto, id_ingrediente, sum(cantidad) AS cantidad
+FROM (
+  SELECT r.id_producto, r.id_ingrediente, r.cantidad FROM receta r
+  UNION ALL
+  SELECT c.id_combo, r.id_ingrediente, r.cantidad * c.cantidad
+  FROM componente_combo c JOIN receta r ON r.id_producto = c.id_producto_hijo
+) x
+GROUP BY id_producto, id_ingrediente;</pre><p><b>Qué hace:</b> Calcula qué ingredientes gasta una unidad de cada producto. Une la receta directa con la de los componentes de un combo (multiplicada por su cantidad) y suma. <code>UNION ALL</code> conserva filas repetidas.</p><p class="p"><b>Por qué se necesita:</b> Para que costo e inventario traten igual un plato y un combo, sin repetir esa lógica.</p><h4>Sintaxis</h4><dl><dt><code>CREATE VIEW v_consumo_producto AS</code></dt><dd>Crea una vista: una consulta guardada que se usa como tabla.</dd><dt><code>SELECT id_producto, id_ingrediente, sum(cantidad) AS cantidad</code></dt><dd>Columnas del resultado; sum suma y AS le pone nombre.</dd><dt><code>FROM ( ... ) x</code></dt><dd>Subconsulta: se consulta el resultado de otra consulta; x es su alias (apodo).</dd><dt><code>receta r</code></dt><dd>r es el alias de la tabla receta; r.cantidad es la columna de esa tabla.</dd><dt><code>UNION ALL</code></dt><dd>Pega los resultados de dos SELECT sin quitar repetidos.</dd><dt><code>JOIN receta r ON r.id_producto = c.id_producto_hijo</code></dt><dd>Une dos tablas; ON dice qué columnas deben coincidir.</dd><dt><code>r.cantidad * c.cantidad</code></dt><dd>Multiplica lo de la receta por las unidades dentro del combo.</dd><dt><code>GROUP BY id_producto, id_ingrediente</code></dt><dd>Una fila por cada pareja; sum actúa dentro de cada grupo.</dd></dl></article><article><h3>F1 fn_total_venta</h3><pre>-- F1 (SQL): total a cobrar de una venta según sus comandas y el precio vigente.
+CREATE FUNCTION fn_total_venta(p_id_venta int) RETURNS numeric
+LANGUAGE sql STABLE AS $$
+  SELECT coalesce(sum(d.cantidad * p.precio_venta), 0)
+  FROM comanda c
+  JOIN detalle_comanda d ON d.id_comanda = c.id_comanda
+  JOIN producto p ON p.id_producto = d.id_producto
+  WHERE c.id_venta = p_id_venta;
+$$;</pre><p><b>Qué hace:</b> Suma cantidad × precio actual de todo lo pedido en la venta. <code>coalesce</code> devuelve 0 si no hay pedidos.</p><p class="p"><b>Por qué se necesita:</b> Para saber cuánto cobrar sin guardar un total que se pueda desactualizar.</p><h4>Sintaxis</h4><dl><dt><code>CREATE FUNCTION fn_total_venta(p_id_venta int)</code></dt><dd>Crea la función; recibe un entero llamado p_id_venta.</dd><dt><code>RETURNS numeric</code></dt><dd>Tipo de dato que devuelve (número con decimales exactos).</dd><dt><code>LANGUAGE sql STABLE</code></dt><dd>Escrita en SQL puro; STABLE = solo lee, no modifica.</dd><dt><code>AS $$ ... $$;</code></dt><dd>Los $$ abren y cierran el cuerpo de la función.</dd><dt><code>coalesce(sum(...), 0)</code></dt><dd>Si la suma es NULL, devuelve 0.</dd><dt><code>JOIN detalle_comanda d ON d.id_comanda = c.id_comanda</code></dt><dd>Une cada comanda con sus líneas.</dd><dt><code>WHERE c.id_venta = p_id_venta</code></dt><dd>Filtra solo la venta recibida.</dd></dl></article><article><h3>F2 fn_costo_producto</h3><pre>-- F2 (PL/pgSQL): costo de materia prima de un producto, incluidos combos.
+CREATE FUNCTION fn_costo_producto(p_id_producto int) RETURNS numeric
+LANGUAGE plpgsql STABLE AS $$
+DECLARE v_costo numeric;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM producto WHERE id_producto = p_id_producto) THEN
+    RAISE EXCEPTION 'El producto % no existe', p_id_producto;
+  END IF;
+  SELECT sum(v.cantidad * i.precio_referencia) INTO v_costo
+  FROM v_consumo_producto v JOIN ingrediente i USING (id_ingrediente)
+  WHERE v.id_producto = p_id_producto;
+  RETURN round(v_costo, 2);   -- NULL = sin receta registrada (no es costo cero)
+END $$;</pre><p><b>Qué hace:</b> Valida que el producto exista y suma cantidad de ingrediente × su precio. Sin receta devuelve NULL, no 0.</p><p class="p"><b>Por qué se necesita:</b> Para conocer el margen: precio de venta menos costo.</p><h4>Sintaxis</h4><dl><dt><code>LANGUAGE plpgsql STABLE</code></dt><dd>plpgsql permite variables, IF y errores.</dd><dt><code>DECLARE v_costo numeric;</code></dt><dd>Declara una variable (nombre y tipo).</dd><dt><code>BEGIN ... END</code></dt><dd>Bloque donde va la lógica.</dd><dt><code>IF NOT EXISTS (SELECT 1 FROM ... ) THEN</code></dt><dd>«Si no existe ninguna fila». SELECT 1 solo comprueba presencia.</dd><dt><code>END IF;</code></dt><dd>Cierra el IF.</dd><dt><code>RAISE EXCEPTION 'El producto % no existe', p_id_producto;</code></dt><dd>Lanza un error; % se reemplaza por el valor.</dd><dt><code>SELECT sum(...) INTO v_costo</code></dt><dd>Guarda el resultado en la variable.</dd><dt><code>JOIN ingrediente i USING (id_ingrediente)</code></dt><dd>JOIN cuando la columna se llama igual en las dos tablas.</dd><dt><code>RETURN round(v_costo, 2);</code></dt><dd>Devuelve el valor redondeado a 2 decimales.</dd><dt><code>--</code></dt><dd>Comentario: no se ejecuta.</dd></dl></article><article><h3>F3 fn_preparar_comanda</h3><pre>-- F3 / transacción: enviar una comanda a cocina descontando inventario (todo o nada).
+CREATE FUNCTION fn_preparar_comanda(p_id_comanda int) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE v_estado text; r record;
+BEGIN
+  SELECT estado INTO v_estado FROM comanda WHERE id_comanda = p_id_comanda FOR UPDATE;
+  IF v_estado IS NULL THEN RAISE EXCEPTION 'La comanda % no existe', p_id_comanda; END IF;
+  IF v_estado &lt;&gt; 'Pendiente' THEN
+    RAISE EXCEPTION 'La comanda % está en estado %, solo se prepara una Pendiente', p_id_comanda, v_estado;
+  END IF;
+
+  FOR r IN
+    SELECT v.id_ingrediente, sum(v.cantidad * d.cantidad) AS requerido
+    FROM detalle_comanda d JOIN v_consumo_producto v USING (id_producto)
+    WHERE d.id_comanda = p_id_comanda
+    GROUP BY v.id_ingrediente
+    ORDER BY v.id_ingrediente          -- orden fijo de bloqueo: evita interbloqueos
+  LOOP
+    UPDATE ingrediente SET stock = stock - r.requerido
+    WHERE id_ingrediente = r.id_ingrediente AND stock &gt;= r.requerido;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Stock insuficiente del ingrediente % para la comanda %', r.id_ingrediente, p_id_comanda
+        USING ERRCODE = 'check_violation';
+    END IF;
+    INSERT INTO movimiento_inventario (id_ingrediente, tipo, cantidad, motivo)
+    VALUES (r.id_ingrediente, 'SALIDA', r.requerido, 'Comanda #' || p_id_comanda);
+  END LOOP;
+
+  UPDATE comanda SET estado = 'En preparación' WHERE id_comanda = p_id_comanda;
+END $$;</pre><p><b>Qué hace:</b> Bloquea la comanda (<code>FOR UPDATE</code>), exige que esté Pendiente, calcula los ingredientes y los descuenta uno a uno en orden fijo (evita deadlocks). Si uno no alcanza, <code>RAISE EXCEPTION</code> deshace todo. Registra cada salida y cambia el estado.</p><p class="p"><b>Por qué se necesita:</b> Para que el inventario nunca quede descontado a medias ni dos veces.</p><h4>Sintaxis</h4><dl><dt><code>RETURNS void</code></dt><dd>No devuelve ningún valor.</dd><dt><code>DECLARE v_estado text; r record;</code></dt><dd>Una variable de texto y otra para guardar una fila cualquiera.</dd><dt><code>SELECT estado INTO v_estado ... FOR UPDATE</code></dt><dd>Lee el estado y bloquea la fila hasta terminar la transacción.</dd><dt><code>IF v_estado IS NULL THEN</code></dt><dd>NULL se pregunta con IS, no con =.</dd><dt><code>v_estado &lt;&gt; 'Pendiente'</code></dt><dd>&lt;&gt; significa «diferente de».</dd><dt><code>FOR r IN SELECT ... LOOP ... END LOOP;</code></dt><dd>Ciclo: repite el bloque por cada fila de la consulta; r es la fila actual.</dd><dt><code>ORDER BY v.id_ingrediente</code></dt><dd>Ordena las filas.</dd><dt><code>UPDATE ingrediente SET stock = stock - r.requerido</code></dt><dd>Modifica filas: al stock le resta lo requerido.</dd><dt><code>AND stock &gt;= r.requerido</code></dt><dd>Solo actualiza si alcanza.</dd><dt><code>IF NOT FOUND THEN</code></dt><dd>FOUND indica si la sentencia anterior afectó alguna fila.</dd><dt><code>USING ERRCODE = 'check_violation'</code></dt><dd>Asigna un código al error.</dd><dt><code>INSERT INTO movimiento_inventario (...) VALUES (...)</code></dt><dd>Inserta una fila: columnas y luego sus valores.</dd><dt><code>'Comanda #' || p_id_comanda</code></dt><dd>|| une textos.</dd></dl></article><article><h3>F4 fn_facturar_venta</h3><pre>-- F4 / transacción principal: cobrar una venta (factura + detalle + caja + venta + mesa).
+CREATE FUNCTION fn_facturar_venta(
+  p_id_venta int, p_id_usuario int, p_id_turno int,
+  p_efectivo numeric DEFAULT 0, p_tarjeta numeric DEFAULT 0, p_transferencia numeric DEFAULT 0,
+  p_descuento numeric DEFAULT 0, p_propina numeric DEFAULT 0,
+  p_fecha timestamp DEFAULT localtimestamp
+) RETURNS int
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_venta venta%ROWTYPE; v_subtotal numeric; v_total numeric; v_id int; v_metodo text;
+BEGIN
+  SELECT * INTO v_venta FROM venta WHERE id_venta = p_id_venta FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'La venta % no existe', p_id_venta; END IF;
+  IF v_venta.estado &lt;&gt; 'Abierta' THEN
+    RAISE EXCEPTION 'La venta % está %, no se puede facturar', p_id_venta, v_venta.estado;
+  END IF;
+  PERFORM 1 FROM turno_caja WHERE id_turno_caja = p_id_turno AND estado = 'Abierto' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'El turno de caja % no está abierto', p_id_turno; END IF;
+
+  v_subtotal := fn_total_venta(p_id_venta);
+  IF v_subtotal = 0 THEN RAISE EXCEPTION 'La venta % no tiene consumos', p_id_venta; END IF;
+  v_total := v_subtotal - p_descuento + p_propina;
+  v_metodo := CASE
+    WHEN num_nonzero_pagos(p_efectivo, p_tarjeta, p_transferencia) &gt; 1 THEN 'mixto'
+    WHEN p_tarjeta &gt; 0 THEN 'tarjeta'
+    WHEN p_transferencia &gt; 0 THEN 'transferencia'
+    ELSE 'efectivo' END;
+
+  -- Si los pagos no suman el total, factura_pagos_check aborta toda la operación.
+  INSERT INTO factura (id_venta, id_mesa, id_usuario, cliente, fecha_emision, subtotal, descuento,
+    propina, total_pagar, metodo_pago, monto_efectivo, monto_tarjeta, monto_transferencia)
+  VALUES (p_id_venta, v_venta.id_mesa, p_id_usuario, v_venta.cliente, p_fecha, v_subtotal, p_descuento,
+    p_propina, v_total, v_metodo, p_efectivo, p_tarjeta, p_transferencia)
+  RETURNING id_factura INTO v_id;
+
+  INSERT INTO detalle_factura (id_factura, id_producto, cantidad, precio_unitario)
+  SELECT v_id, d.id_producto, sum(d.cantidad), p.precio_venta
+  FROM comanda c
+  JOIN detalle_comanda d USING (id_comanda)
+  JOIN producto p USING (id_producto)
+  WHERE c.id_venta = p_id_venta
+  GROUP BY d.id_producto, p.precio_venta;
+
+  INSERT INTO historial_caja (id_turno_caja, id_usuario, id_factura, metodo_pago, tipo_pago, monto, descripcion, fecha_movimiento)
+  SELECT p_id_turno, p_id_usuario, v_id, m.metodo, 'ingreso', m.monto, 'Factura #' || v_id, p_fecha
+  FROM (VALUES ('efectivo', p_efectivo), ('tarjeta', p_tarjeta), ('transferencia', p_transferencia)) AS m(metodo, monto)
+  WHERE m.monto &gt; 0;
+
+  UPDATE venta SET estado = 'Pagada', fecha_cierre = p_fecha WHERE id_venta = p_id_venta;
+  UPDATE comanda SET estado = 'Cerrado' WHERE id_venta = p_id_venta;
+  IF v_venta.id_mesa IS NOT NULL THEN
+    UPDATE mesa SET estado = 'Libre', id_usuario = NULL WHERE id_mesa = v_venta.id_mesa;
+    INSERT INTO historial_mesa (id_mesa, id_venta, id_usuario, estado, monto, motivo, fecha_accion)
+    VALUES (v_venta.id_mesa, p_id_venta, p_id_usuario, 'Libre', v_total, 'Venta cobrada', p_fecha);
+  END IF;
+  RETURN v_id;
+END $$;</pre><p><b>Qué hace:</b> Valida venta Abierta y turno abierto, calcula total = subtotal − descuento + propina, define el método de pago, crea factura y detalle (congela el precio), anota la caja, y cierra venta, comandas y mesa. Si los pagos no cuadran, <code>factura_pagos_check</code> cancela todo.</p><p class="p"><b>Por qué se necesita:</b> Cobrar toca muchas tablas; deben cambiar todas juntas o ninguna.</p><h4>Sintaxis</h4><dl><dt><code>p_efectivo numeric DEFAULT 0</code></dt><dd>Parámetro opcional: si no se envía vale 0.</dd><dt><code>p_fecha timestamp DEFAULT localtimestamp</code></dt><dd>Fecha y hora; por defecto, la actual.</dd><dt><code>RETURNS int</code></dt><dd>Devuelve un entero: el id de la factura.</dd><dt><code>v_venta venta%ROWTYPE</code></dt><dd>Variable con todas las columnas de una fila de venta.</dd><dt><code>SELECT * INTO v_venta</code></dt><dd>* trae todas las columnas; luego se usan como v_venta.estado.</dd><dt><code>PERFORM 1 FROM turno_caja</code></dt><dd>Ejecuta la consulta sin guardar el resultado.</dd><dt><code>v_subtotal := fn_total_venta(p_id_venta);</code></dt><dd>:= asigna un valor; aquí llama a F1.</dd><dt><code>CASE WHEN ... THEN 'mixto' ... ELSE 'efectivo' END</code></dt><dd>Condicional que devuelve un valor según el primer caso que se cumpla.</dd><dt><code>RETURNING id_factura INTO v_id</code></dt><dd>Recupera el id recién creado.</dd><dt><code>INSERT INTO detalle_factura (...) SELECT ...</code></dt><dd>Inserta varias filas que salen de una consulta.</dd><dt><code>FROM (VALUES ('efectivo', p_efectivo), ...) AS m(metodo, monto)</code></dt><dd>Tabla temporal escrita a mano, con nombre m y dos columnas.</dd><dt><code>WHERE m.monto &gt; 0;</code></dt><dd>Solo los medios usados.</dd><dt><code>IF v_venta.id_mesa IS NOT NULL THEN</code></dt><dd>Solo si la venta tenía mesa.</dd><dt><code>RETURN v_id;</code></dt><dd>Devuelve el id.</dd></dl></article><article><h3>num_nonzero_pagos</h3><pre>CREATE FUNCTION num_nonzero_pagos(VARIADIC montos numeric[]) RETURNS int
+LANGUAGE sql IMMUTABLE AS $$ SELECT count(*)::int FROM unnest(montos) m WHERE m &gt; 0 $$;</pre><p><b>Qué hace:</b> Cuenta cuántos medios de pago tienen un valor mayor que 0. <code>VARIADIC</code> recibe varios números como lista.</p><p class="p"><b>Por qué se necesita:</b> F4 la usa para saber si el pago es «mixto».</p><h4>Sintaxis</h4><dl><dt><code>VARIADIC montos numeric[]</code></dt><dd>Acepta cualquier cantidad de números; [] significa lista.</dd><dt><code>IMMUTABLE</code></dt><dd>Mismas entradas, siempre mismo resultado.</dd><dt><code>count(*)::int</code></dt><dd>Cuenta filas; :: convierte el tipo (a entero).</dd><dt><code>unnest(montos) m</code></dt><dd>Convierte la lista en filas, con alias m.</dd></dl></article><article><h3>F5 fn_recibir_compra</h3><pre>-- F5 / transacción: recibir una compra (inventario + movimientos + egreso opcional).
+CREATE FUNCTION fn_recibir_compra(
+  p_id_compra int, p_id_turno int DEFAULT NULL, p_id_usuario int DEFAULT NULL,
+  p_fecha timestamp DEFAULT localtimestamp
+) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE v_estado text; v_total numeric;
+BEGIN
+  SELECT estado INTO v_estado FROM compra WHERE id_compra = p_id_compra FOR UPDATE;
+  IF v_estado IS DISTINCT FROM 'REGISTRADA' THEN
+    RAISE EXCEPTION 'La compra % no existe o no está REGISTRADA', p_id_compra;
+  END IF;
+  SELECT sum(cantidad * precio_aplicado) INTO v_total FROM detalle_compra WHERE id_compra = p_id_compra;
+  IF v_total IS NULL THEN RAISE EXCEPTION 'La compra % no tiene detalle', p_id_compra; END IF;
+
+  UPDATE ingrediente i SET stock = i.stock + d.cantidad, precio_referencia = d.precio_aplicado
+  FROM detalle_compra d WHERE d.id_compra = p_id_compra AND d.id_ingrediente = i.id_ingrediente;
+  INSERT INTO movimiento_inventario (id_ingrediente, tipo, cantidad, fecha, motivo)
+  SELECT id_ingrediente, 'ENTRADA', cantidad, p_fecha, 'Compra #' || p_id_compra
+  FROM detalle_compra WHERE id_compra = p_id_compra;
+  UPDATE compra SET estado = 'RECIBIDA', total = v_total WHERE id_compra = p_id_compra;
+
+  IF p_id_turno IS NOT NULL THEN
+    INSERT INTO historial_caja (id_turno_caja, id_usuario, metodo_pago, tipo_pago, monto, descripcion, fecha_movimiento)
+    VALUES (p_id_turno, p_id_usuario, 'efectivo', 'egreso', v_total, 'Pago compra #' || p_id_compra, p_fecha);
+  END IF;
+END $$;</pre><p><b>Qué hace:</b> Exige que la compra esté REGISTRADA y tenga detalle, sube el stock, actualiza el precio de referencia, registra la entrada, marca RECIBIDA y, si hay turno, anota el egreso.</p><p class="p"><b>Por qué se necesita:</b> Para que inventario, compra y caja queden coherentes.</p><h4>Sintaxis</h4><dl><dt><code>p_id_turno int DEFAULT NULL</code></dt><dd>Opcional; NULL = no se envió.</dd><dt><code>v_estado IS DISTINCT FROM 'REGISTRADA'</code></dt><dd>«Es diferente», y también es verdadero si v_estado es NULL.</dd><dt><code>SELECT sum(cantidad * precio_aplicado) INTO v_total</code></dt><dd>Calcula el total y lo guarda.</dd><dt><code>UPDATE ingrediente i SET ... FROM detalle_compra d WHERE ...</code></dt><dd>UPDATE usando datos de otra tabla.</dd><dt><code>INSERT INTO movimiento_inventario (...) SELECT ... 'ENTRADA'</code></dt><dd>Inserta una fila por cada línea de la compra.</dd><dt><code>IF p_id_turno IS NOT NULL THEN</code></dt><dd>Solo si se indicó turno.</dd></dl></article><article><h3>F6 fn_cerrar_turno</h3><pre>-- F6: cierre y arqueo del turno a partir del historial (excluye facturas anuladas).
+CREATE FUNCTION fn_cerrar_turno(
+  p_id_turno int, p_id_usuario int, p_monto_final numeric, p_fecha timestamp DEFAULT localtimestamp
+) RETURNS numeric
+LANGUAGE plpgsql AS $$
+DECLARE v_ini numeric; ef numeric; ta numeric; tr numeric; eg numeric; eg_ef numeric; v_dif numeric;
+BEGIN
+  SELECT monto_inicial INTO v_ini FROM turno_caja
+  WHERE id_turno_caja = p_id_turno AND estado = 'Abierto' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'El turno % no está abierto', p_id_turno; END IF;
+
+  SELECT coalesce(sum(h.monto) FILTER (WHERE tipo_pago='ingreso' AND h.metodo_pago='efectivo'),0),
+         coalesce(sum(h.monto) FILTER (WHERE tipo_pago='ingreso' AND h.metodo_pago='tarjeta'),0),
+         coalesce(sum(h.monto) FILTER (WHERE tipo_pago='ingreso' AND h.metodo_pago='transferencia'),0),
+         coalesce(sum(h.monto) FILTER (WHERE tipo_pago='egreso'),0),
+         coalesce(sum(h.monto) FILTER (WHERE tipo_pago='egreso' AND h.metodo_pago='efectivo'),0)
+    INTO ef, ta, tr, eg, eg_ef
+  FROM historial_caja h LEFT JOIN factura f USING (id_factura)
+  WHERE h.id_turno_caja = p_id_turno AND f.estado IS DISTINCT FROM 'Anulada';
+
+  v_dif := p_monto_final - (v_ini + ef - eg_ef);
+  UPDATE turno_caja SET estado='Cerrado', fecha_cierre=p_fecha, id_usuario_cierre=p_id_usuario,
+    monto_final=p_monto_final, ventas_efectivo=ef, ventas_tarjeta=ta, ventas_transferencia=tr,
+    total_generado=ef+ta+tr, egresos_totales=eg, diferencia=v_dif
+  WHERE id_turno_caja = p_id_turno;
+  RETURN v_dif;
+END $$;</pre><p><b>Qué hace:</b> Suma ingresos por medio de pago y egresos (sin facturas anuladas) y calcula diferencia = contado − (base + ingresos en efectivo − egresos en efectivo). Negativo es faltante.</p><p class="p"><b>Por qué se necesita:</b> Para el arqueo: detectar faltantes o sobrantes con datos del sistema.</p><h4>Sintaxis</h4><dl><dt><code>DECLARE v_ini numeric; ef numeric;</code></dt><dd>Variables para la base y las sumas.</dd><dt><code>IF NOT FOUND THEN</code></dt><dd>No había un turno abierto con ese id.</dd><dt><code>sum(h.monto) FILTER (WHERE ...)</code></dt><dd>Suma solo las filas que cumplen la condición.</dd><dt><code>INTO ef, ta, tr, eg, eg_ef</code></dt><dd>Guarda cinco resultados en cinco variables, en orden.</dd><dt><code>LEFT JOIN factura f USING (id_factura)</code></dt><dd>Conserva todos los movimientos, tengan o no factura.</dd><dt><code>f.estado IS DISTINCT FROM 'Anulada'</code></dt><dd>Excluye anuladas sin perder las filas con NULL.</dd><dt><code>v_dif := p_monto_final - (v_ini + ef - eg_ef);</code></dt><dd>Asigna la diferencia.</dd><dt><code>UPDATE turno_caja SET estado='Cerrado', ...</code></dt><dd>Guarda el cierre; varias columnas separadas por comas.</dd><dt><code>RETURN v_dif;</code></dt><dd>Devuelve la diferencia.</dd></dl></article><h2>Triggers</h2><article><h3>Tabla auditoria</h3><pre>-- 004: triggers. Solo para lo que PK/FK/CHECK/UNIQUE no pueden expresar.
+
+CREATE TABLE auditoria (
+  id_auditoria bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tabla varchar NOT NULL,
+  id_registro int NOT NULL,
+  campo varchar NOT NULL,
+  valor_anterior text,
+  valor_nuevo text,
+  usuario_bd varchar NOT NULL,
+  fecha timestamptz NOT NULL DEFAULT now()
+);</pre><p><b>Qué hace:</b> Guarda tabla, registro, campo, valor anterior, valor nuevo, usuario y fecha.</p><p class="p"><b>Por qué se necesita:</b> Es donde queda el historial de cambios.</p><h4>Sintaxis</h4><dl><dt><code>CREATE TABLE auditoria ( ... );</code></dt><dd>Crea la tabla; dentro van columnas, tipos y restricciones.</dd><dt><code>bigint GENERATED ALWAYS AS IDENTITY</code></dt><dd>Entero grande que la base numera sola.</dd><dt><code>PRIMARY KEY</code></dt><dd>Identificador único de cada fila.</dd><dt><code>varchar NOT NULL</code></dt><dd>Texto obligatorio.</dd><dt><code>text</code></dt><dd>Texto sin límite fijo.</dd><dt><code>timestamptz NOT NULL DEFAULT now()</code></dt><dd>Fecha con zona horaria; now() la pone automáticamente.</dd></dl></article><article><h3>T1 fn_auditar y sus 3 triggers</h3><pre>-- T1 (auditoría): quién cambió precios, roles, estados de factura.
+-- SECURITY DEFINER: la aplicación no necesita (ni debe tener) permiso sobre auditoria.
+CREATE FUNCTION fn_auditar() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE v_campo text; v_old jsonb := to_jsonb(OLD); v_new jsonb := to_jsonb(NEW);
+BEGIN
+  -- TG_ARGV[0] = columna llave; el resto = columnas auditadas
+  FOR i IN 1 .. TG_NARGS - 1 LOOP
+    v_campo := TG_ARGV[i];
+    IF v_old -&gt;&gt; v_campo IS DISTINCT FROM v_new -&gt;&gt; v_campo THEN
+      INSERT INTO auditoria (tabla, id_registro, campo, valor_anterior, valor_nuevo, usuario_bd)
+      VALUES (TG_TABLE_NAME, (v_new -&gt;&gt; TG_ARGV[0])::int, v_campo,
+              v_old -&gt;&gt; v_campo, v_new -&gt;&gt; v_campo, session_user);
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER trg_auditar_producto AFTER UPDATE OF precio_venta, activo ON producto
+  FOR EACH ROW EXECUTE FUNCTION fn_auditar('id_producto','precio_venta','activo');
+CREATE TRIGGER trg_auditar_usuario AFTER UPDATE OF rol, activo ON usuario
+  FOR EACH ROW EXECUTE FUNCTION fn_auditar('id_usuario','rol','activo');
+CREATE TRIGGER trg_auditar_factura AFTER UPDATE OF estado ON factura
+  FOR EACH ROW EXECUTE FUNCTION fn_auditar('id_factura','estado');</pre><p><b>Qué hace:</b> Después de un UPDATE compara <code>OLD</code> y <code>NEW</code> en las columnas indicadas y anota solo lo que cambió. <code>SECURITY DEFINER</code> le permite escribir aunque la app no tenga permiso sobre auditoria; <code>search_path</code> lo protege.</p><p class="p"><b>Por qué se necesita:</b> Para saber quién (usuario de base de datos) cambió precios, roles o estados.</p><h4>Sintaxis</h4><dl><dt><code>RETURNS trigger</code></dt><dd>Función que solo se usa desde un trigger.</dd><dt><code>SECURITY DEFINER</code></dt><dd>Corre con los permisos de quien la creó.</dd><dt><code>SET search_path = public, pg_temp</code></dt><dd>Fija en qué esquemas buscar los objetos.</dd><dt><code>v_old jsonb := to_jsonb(OLD)</code></dt><dd>Convierte la fila anterior en pares clave-valor (jsonb).</dd><dt><code>FOR i IN 1 .. TG_NARGS - 1 LOOP</code></dt><dd>Ciclo numérico; TG_NARGS es cuántos argumentos tiene el trigger.</dd><dt><code>v_campo := TG_ARGV[i];</code></dt><dd>Argumento número i (empiezan en 0).</dd><dt><code>v_old -&gt;&gt; v_campo</code></dt><dd>Saca el valor de esa clave como texto.</dd><dt><code>TG_TABLE_NAME</code></dt><dd>Nombre de la tabla que disparó.</dd><dt><code>session_user</code></dt><dd>Usuario que abrió la conexión.</dd><dt><code>RETURN NULL;</code></dt><dd>En un trigger AFTER el retorno se ignora.</dd><dt><code>CREATE TRIGGER trg_auditar_producto</code></dt><dd>Crea el disparador con ese nombre.</dd><dt><code>AFTER UPDATE OF precio_venta, activo ON producto</code></dt><dd>Después de un UPDATE que toque esas columnas.</dd><dt><code>FOR EACH ROW</code></dt><dd>Una vez por cada fila afectada.</dd><dt><code>EXECUTE FUNCTION fn_auditar('id_producto','precio_venta','activo')</code></dt><dd>Qué función corre y qué argumentos recibe.</dd></dl></article><article><h3>T2 fn_proteger_factura</h3><pre>-- T2 (validación): una factura emitida no se borra ni se altera; solo se anula.
+-- Un CHECK no puede comparar el valor anterior con el nuevo.
+CREATE FUNCTION fn_proteger_factura() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Las facturas no se borran: anule la factura %', OLD.id_factura;
+  END IF;
+  IF OLD.estado = 'Anulada' THEN
+    RAISE EXCEPTION 'La factura % está anulada y no admite cambios', OLD.id_factura;
+  END IF;
+  IF OLD.estado = 'Pagada' AND (NEW.estado &lt;&gt; 'Anulada'
+       OR to_jsonb(NEW) - 'estado' IS DISTINCT FROM to_jsonb(OLD) - 'estado') THEN
+    RAISE EXCEPTION 'La factura % ya fue pagada: solo puede anularse', OLD.id_factura;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_proteger_factura BEFORE UPDATE OR DELETE ON factura
+  FOR EACH ROW EXECUTE FUNCTION fn_proteger_factura();</pre><p><b>Qué hace:</b> Antes de UPDATE o DELETE: impide borrar; una Pagada solo puede pasar a Anulada sin cambiar nada más; una Anulada no se toca.</p><p class="p"><b>Por qué se necesita:</b> Un CHECK no puede comparar el valor anterior con el nuevo.</p><h4>Sintaxis</h4><dl><dt><code>TG_OP = 'DELETE'</code></dt><dd>TG_OP dice la operación: INSERT, UPDATE o DELETE.</dd><dt><code>OLD.id_factura</code></dt><dd>Columna de la fila como estaba antes.</dd><dt><code>OLD.estado = 'Pagada' AND (... OR ...)</code></dt><dd>AND exige ambas; OR basta con una; el paréntesis agrupa.</dd><dt><code>to_jsonb(NEW) - 'estado'</code></dt><dd>La fila nueva sin la columna estado.</dd><dt><code>RETURN NEW;</code></dt><dd>Permite guardar la fila.</dd><dt><code>BEFORE UPDATE OR DELETE ON factura</code></dt><dd>Antes de modificar o borrar, para poder impedirlo.</dd></dl></article><article><h3>T3 fn_validar_detalle_comanda</h3><pre>-- T3 (validación entre tablas): solo se piden productos activos en comandas
+-- pendientes de ventas abiertas. Un CHECK no puede consultar otras tablas.
+CREATE FUNCTION fn_validar_detalle_comanda() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE v_venta text; v_comanda text;
+BEGIN
+  SELECT v.estado, c.estado INTO v_venta, v_comanda
+  FROM comanda c JOIN venta v USING (id_venta) WHERE c.id_comanda = NEW.id_comanda;
+  IF v_venta &lt;&gt; 'Abierta' THEN
+    RAISE EXCEPTION 'No se pueden agregar consumos a una venta %', v_venta;
+  END IF;
+  IF v_comanda &lt;&gt; 'Pendiente' THEN
+    RAISE EXCEPTION 'La comanda ya está %, cree una nueva', v_comanda;
+  END IF;
+  IF NOT (SELECT activo FROM producto WHERE id_producto = NEW.id_producto) THEN
+    RAISE EXCEPTION 'El producto % está inactivo', NEW.id_producto;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_validar_detalle_comanda BEFORE INSERT OR UPDATE ON detalle_comanda
+  FOR EACH ROW EXECUTE FUNCTION fn_validar_detalle_comanda();</pre><p><b>Qué hace:</b> Antes de insertar o actualizar un pedido exige venta Abierta, comanda Pendiente y producto activo.</p><p class="p"><b>Por qué se necesita:</b> La regla depende de otras tablas, y un CHECK no puede consultarlas.</p><h4>Sintaxis</h4><dl><dt><code>DECLARE v_venta text; v_comanda text;</code></dt><dd>Variables para los dos estados.</dd><dt><code>SELECT v.estado, c.estado INTO v_venta, v_comanda</code></dt><dd>Guarda dos columnas en dos variables.</dd><dt><code>JOIN venta v USING (id_venta)</code></dt><dd>Une la comanda con su venta.</dd><dt><code>NEW.id_comanda</code></dt><dd>Valor de la fila que se intenta guardar.</dd><dt><code>IF NOT (SELECT activo FROM producto ...) THEN</code></dt><dd>La subconsulta devuelve verdadero o falso; NOT lo invierte.</dd><dt><code>BEFORE INSERT OR UPDATE ON detalle_comanda</code></dt><dd>Valida antes de guardar.</dd></dl></article><article><h3>T4 fn_validar_combo</h3><pre>-- T4 (validación): un combo es un producto 'paquete' y no contiene otros paquetes.
+CREATE FUNCTION fn_validar_combo() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (SELECT tipo FROM producto WHERE id_producto = NEW.id_combo) &lt;&gt; 'paquete' THEN
+    RAISE EXCEPTION 'El producto % no es de tipo paquete', NEW.id_combo;
+  END IF;
+  IF (SELECT tipo FROM producto WHERE id_producto = NEW.id_producto_hijo) = 'paquete' THEN
+    RAISE EXCEPTION 'Un combo no puede contener otro combo';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_validar_combo BEFORE INSERT OR UPDATE ON componente_combo
+  FOR EACH ROW EXECUTE FUNCTION fn_validar_combo();</pre><p><b>Qué hace:</b> Exige que el combo sea tipo paquete y que no contenga otro paquete.</p><p class="p"><b>Por qué se necesita:</b> La vista solo expande un nivel de combos.</p><h4>Sintaxis</h4><dl><dt><code>IF (SELECT tipo FROM producto WHERE ...) &lt;&gt; 'paquete' THEN</code></dt><dd>Subconsulta que devuelve un valor y se compara.</dd><dt><code>NEW.id_combo</code></dt><dd>El combo de la fila que se está guardando.</dd><dt><code>RAISE EXCEPTION</code></dt><dd>Cancela la operación con un mensaje.</dd><dt><code>FOR EACH ROW EXECUTE FUNCTION fn_validar_combo();</code></dt><dd>Corre la función por cada fila.</dd></dl></article><h2>Demo</h2><article><h3>1. Total y costo</h3><pre>-- 1. Funciones: total de una venta abierta y costo de un combo
+SELECT
+  fn_total_venta((SELECT id_venta FROM venta WHERE observacion = 'DEMO-A')) AS total_mesa_3,
+  fn_costo_producto(14) AS costo_combo_pollo;</pre><p><b>Qué hace:</b> Muestra el total de la mesa 3 y el costo del combo.</p><p class="p"><b>Por qué se necesita:</b> Prueba las funciones de consulta.</p><h4>Sintaxis</h4><dl><dt><code>SELECT fn_total_venta(...) AS total_mesa_3</code></dt><dd>Una función se llama dentro de un SELECT; AS nombra la columna.</dd><dt><code>(SELECT id_venta FROM venta WHERE observacion = 'DEMO-A')</code></dt><dd>Subconsulta: busca el id y lo pasa como parámetro.</dd></dl></article><article><h3>2. Sin cerveza (error esperado)</h3><pre>-- 2. Transacción todo-o-nada: no queda cerveza (error esperado en fn_preparar_comanda)
+BEGIN;
+UPDATE ingrediente SET stock = 0 WHERE codigo = 'ING-019';
+SELECT codigo, stock AS antes FROM ingrediente WHERE codigo IN ('ING-002','ING-010') ORDER BY 1;
+SAVEPOINT antes;
+SELECT fn_preparar_comanda((
+  SELECT c.id_comanda FROM comanda c
+  JOIN venta v ON v.id_venta = c.id_venta
+  WHERE v.observacion = 'DEMO-B' LIMIT 1
+));
+-- Si da error aquí, ejecuta primero ROLLBACK TO antes; y luego continúa:
+ROLLBACK TO antes;
+SELECT codigo, stock AS despues FROM ingrediente WHERE codigo IN ('ING-002','ING-010') ORDER BY 1;
+SELECT estado FROM comanda WHERE id_comanda = (
+  SELECT c.id_comanda FROM comanda c
+  JOIN venta v ON v.id_venta = c.id_venta
+  WHERE v.observacion = 'DEMO-B' LIMIT 1
+);
+ROLLBACK;</pre><p><b>Qué hace:</b> Pone la cerveza en 0 e intenta preparar: da error y nada cambia. <code>ROLLBACK TO antes</code> permite seguir consultando tras el error.</p><p class="p"><b>Por qué se necesita:</b> Demuestra el todo o nada.</p><h4>Sintaxis</h4><dl><dt><code>BEGIN;</code></dt><dd>Aquí sí inicia una transacción (distinto del BEGIN de una función).</dd><dt><code>WHERE codigo IN ('ING-002','ING-010')</code></dt><dd>IN: que sea alguno de la lista.</dd><dt><code>ORDER BY 1</code></dt><dd>Ordena por la primera columna.</dd><dt><code>SAVEPOINT antes;</code></dt><dd>Punto de guardado llamado «antes».</dd><dt><code>LIMIT 1</code></dt><dd>Solo una fila.</dd><dt><code>ROLLBACK TO antes;</code></dt><dd>Deshace hasta ese punto y la transacción sigue.</dd><dt><code>ROLLBACK;</code></dt><dd>Deshace toda la transacción.</dd></dl></article><article><h3>3. Con stock</h3><pre>-- 3. La misma comanda con stock suficiente
+SELECT fn_preparar_comanda((
+  SELECT c.id_comanda FROM comanda c
+  JOIN venta v ON v.id_venta = c.id_venta
+  WHERE v.observacion = 'DEMO-B' LIMIT 1
+));
+
+SELECT i.nombre, m.cantidad, m.motivo
+FROM movimiento_inventario m
+JOIN ingrediente i USING (id_ingrediente)
+WHERE m.motivo = 'Comanda #' || (
+  SELECT c.id_comanda FROM comanda c
+  JOIN venta v ON v.id_venta = c.id_venta
+  WHERE v.observacion = 'DEMO-B' LIMIT 1
+)
+ORDER BY i.nombre;</pre><p><b>Qué hace:</b> Prepara la comanda y lista las salidas.</p><p class="p"><b>Por qué se necesita:</b> Demuestra la trazabilidad del inventario.</p><h4>Sintaxis</h4><dl><dt><code>JOIN ingrediente i USING (id_ingrediente)</code></dt><dd>Une para mostrar el nombre del ingrediente.</dd><dt><code>WHERE m.motivo = 'Comanda #' || ( SELECT ... )</code></dt><dd>Arma el texto con el id buscado.</dd></dl></article><article><h3>4. Pago incompleto (error esperado)</h3><pre>-- 4. Cobro con pago incompleto (ejecuta solo esta línea para ver el error esperado)
+SELECT fn_facturar_venta(
+  (SELECT id_venta FROM venta WHERE observacion = 'DEMO-A'),
+  8,
+  (SELECT id_turno_caja FROM turno_caja WHERE estado = 'Abierto' LIMIT 1),
+  p_efectivo =&gt; 1000
+);
+
+-- Verificar que nada quedó a medias:
+SELECT estado, (SELECT count(*) FROM factura f WHERE f.id_venta = v.id_venta) AS facturas
+FROM venta v WHERE observacion = 'DEMO-A';</pre><p><b>Qué hace:</b> Paga 1.000, falla y la venta sigue Abierta sin factura.</p><p class="p"><b>Por qué se necesita:</b> Demuestra que no quedan cobros a medias.</p><h4>Sintaxis</h4><dl><dt><code>p_efectivo =&gt; 1000</code></dt><dd>Pasa un parámetro por su nombre; los demás usan su DEFAULT.</dd><dt><code>8,</code></dt><dd>Segundo parámetro por posición: el usuario.</dd><dt><code>count(*)</code></dt><dd>Cuenta filas.</dd></dl></article><article><h3>5. Pago mixto</h3><pre>-- 5. Cobro correcto, pago mixto
+SELECT fn_facturar_venta(
+  (SELECT id_venta FROM venta WHERE observacion = 'DEMO-A'),
+  8,
+  (SELECT id_turno_caja FROM turno_caja WHERE estado = 'Abierto' LIMIT 1),
+  p_efectivo =&gt; 40000,
+  p_tarjeta =&gt; fn_total_venta((SELECT id_venta FROM venta WHERE observacion = 'DEMO-A')) - 40000
+) AS id_factura_generada;
+
+SELECT id_factura, total_pagar, metodo_pago, estado
+FROM factura
+WHERE id_venta = (SELECT id_venta FROM venta WHERE observacion = 'DEMO-A');
+
+SELECT metodo_pago, tipo_pago, monto
+FROM historial_caja
+WHERE id_factura = (SELECT id_factura FROM factura WHERE id_venta = (SELECT id_venta FROM venta WHERE observacion = 'DEMO-A'));
+
+SELECT numero, estado FROM mesa WHERE numero = 3;</pre><p><b>Qué hace:</b> Cobra con efectivo y tarjeta; revisa factura, caja y mesa.</p><p class="p"><b>Por qué se necesita:</b> Demuestra el flujo completo.</p><h4>Sintaxis</h4><dl><dt><code>p_tarjeta =&gt; fn_total_venta(...) - 40000</code></dt><dd>El valor puede ser un cálculo con otra función.</dd><dt><code>AS id_factura_generada</code></dt><dd>Nombre de la columna del resultado.</dd></dl></article><article><h3>6. Alterar factura (dos errores)</h3><pre>-- 6. Trigger de protección (ejecuta una por una para ver los errores esperados)
+UPDATE factura SET total_pagar = 1, subtotal = 1
+WHERE id_venta = (SELECT id_venta FROM venta WHERE observacion = 'DEMO-A');
+
+DELETE FROM factura
+WHERE id_venta = (SELECT id_venta FROM venta WHERE observacion = 'DEMO-A');</pre><p><b>Qué hace:</b> Intenta editar y borrar.</p><p class="p"><b>Por qué se necesita:</b> Demuestra T2.</p><h4>Sintaxis</h4><dl><dt><code>UPDATE factura SET total_pagar = 1, subtotal = 1</code></dt><dd>Intenta cambiar dos columnas.</dd><dt><code>DELETE FROM factura WHERE ...</code></dt><dd>Intenta borrar; sin WHERE borraría todo.</dd></dl></article><article><h3>7. Auditoría</h3><pre>-- 7. Trigger de auditoría
+UPDATE producto SET precio_venta = 5000 WHERE codigo = 'P-008';
+SELECT tabla, campo, valor_anterior, valor_nuevo, usuario_bd FROM auditoria ORDER BY id_auditoria DESC LIMIT 1;</pre><p><b>Qué hace:</b> Cambia un precio y muestra el registro (si ya era 5000, no crea uno nuevo).</p><p class="p"><b>Por qué se necesita:</b> Demuestra T1.</p><h4>Sintaxis</h4><dl><dt><code>ORDER BY id_auditoria DESC LIMIT 1</code></dt><dd>DESC = de mayor a menor: trae el registro más reciente.</dd></dl></article><article><h3>8. Seguridad</h3><pre>-- 8. Seguridad: el analista no ve datos personales
+SET ROLE rol_analista;
+SELECT * FROM usuario LIMIT 1; -- Error esperado
+SELECT seudonimo, rol FROM v_analisis_personal LIMIT 3;
+RESET ROLE;</pre><p><b>Qué hace:</b> Como analista no puede leer usuario, pero sí la vista seudonimizada.</p><p class="p"><b>Por qué se necesita:</b> Demuestra mínimo privilegio.</p><h4>Sintaxis</h4><dl><dt><code>SET ROLE rol_analista;</code></dt><dd>Actúa con los permisos de ese rol.</dd><dt><code>SELECT * FROM usuario LIMIT 1;</code></dt><dd>Intenta leer todas las columnas.</dd><dt><code>RESET ROLE;</code></dt><dd>Vuelve a tu usuario.</dd></dl></article><h2>Si te preguntan por fallas</h2><ul><li>Se puede cobrar sin preparar → validar que no haya comandas pendientes.</li><li>Se pueden borrar líneas de comanda → agregar DELETE a T3.</li><li>detalle_factura no está protegido → trigger o quitar permisos.</li><li>Pedido agregado mientras se cobra → FOR SHARE en T3.</li><li>F5 no revisa que el turno esté abierto → validarlo como en F4.</li><li>Combo con componente sin receta da costo incompleto → devolver NULL.</li></ul></body></html>

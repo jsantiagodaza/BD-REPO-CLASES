@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía completa de PostgreSQL: transacciones, funciones, procedimientos y triggers</title>
+<style>
+:root{--bg:#f5f7fb;--paper:#fff;--ink:#1f2937;--muted:#5b6472;--line:#dce2ea;--blue:#155eef;--bluebg:#eef4ff;--green:#067647;--greenbg:#ecfdf3;--orange:#9a6700;--orangebg:#fff8e6;--red:#b42318;--redbg:#fff1f0;--code:#111827}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102a56,#155eef);color:white;padding:48px 22px}
+header .wrap,main{max-width:1050px;margin:auto}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12;margin:0 0 14px}header p{max-width:800px;color:#e5edff;margin:0;font-size:1.08rem}
+main{padding:28px 20px 70px}.intro,.section,.callout{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px;margin:18px 0;box-shadow:0 2px 8px #172b4d08}
+h2{font-size:1.65rem;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}h3{font-size:1.2rem;margin:25px 0 8px;color:#123b78}h4{margin:18px 0 6px}
+p{margin:9px 0}ul,ol{padding-left:25px}li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#eef1f6;padding:2px 5px;border-radius:5px;font-size:.92em}
+pre{overflow:auto;background:var(--code);color:#e5e7eb;padding:16px;border-radius:10px;line-height:1.55;font-size:.9rem}pre code{background:none;color:inherit;padding:0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.95rem}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}th{background:#f0f4fa}
+.callout{border-left:5px solid var(--blue);background:var(--bluebg)}.warning{border-left-color:var(--orange);background:var(--orangebg)}.danger{border-left-color:var(--red);background:var(--redbg)}.success{border-left-color:var(--green);background:var(--greenbg)}
+.toc{columns:2;column-gap:35px}.toc li{break-inside:avoid}.small{color:var(--muted);font-size:.92rem}.tag{display:inline-block;padding:2px 8px;border-radius:20px;background:#e8efff;color:#174ea6;font-size:.8rem;font-weight:700}
+footer{max-width:1050px;margin:auto;padding:0 20px 40px;color:var(--muted);font-size:.9rem}
+@media(max-width:650px){.toc{columns:1}.intro,.section,.callout{padding:17px}header{padding:35px 18px}table{font-size:.86rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="tag">GUÍA DE ESTUDIO · POSTGRESQL</span>
+<h1>Transacciones, funciones, procedimientos, triggers y roles</h1>
+<p>Explicación paso a paso del código SQL de un sistema de restaurante. Incluye la finalidad, la sintaxis, el flujo de ejecución, ejemplos y observaciones importantes para poder estudiarlo y sustentarlo.</p>
+</div></header>
+<main>
+<section class="intro">
+<h2>Cómo está organizado el código</h2>
+<p>El material contiene dos grupos: primero, una <strong>demostración</strong> que ejecuta operaciones para probar la base de datos; después, la <strong>implementación</strong> que crea las funciones, procedimientos, vistas y triggers que hacen funcionar esas operaciones.</p>
+<div class="callout warning"><strong>Orden recomendado:</strong> primero debe existir el esquema (tablas, columnas, claves y datos base); después se ejecuta el archivo <code>003_funciones.sql</code>; luego <code>004_triggers.sql</code>; luego el archivo de seguridad <code>006_seguridad.sql</code>. Finalmente se ejecuta la demostración. La demostración no necesita los datos de DEMO-A o DEMO-B, pero sí necesita que existan las tablas, los objetos y los registros de referencia que utiliza.</div>
+<h3>Índice</h3>
+<ol class="toc">
+<li><a href="#fundamentos">Fundamentos de SQL y PL/pgSQL</a></li>
+<li><a href="#demo1">Demostración 1: error controlado</a></li>
+<li><a href="#demo2">Demostración 2: venta y comanda</a></li>
+<li><a href="#demo3">Demostración 3: ROLLBACK</a></li>
+<li><a href="#demo4">Demostración 4: SAVEPOINT y factura</a></li>
+<li><a href="#demo5">Demostración 5: auditoría</a></li>
+<li><a href="#demo6">Demostración 6: roles</a></li>
+<li><a href="#funciones">Archivo 003: funciones y procedimientos</a></li>
+<li><a href="#triggers">Archivo 004: triggers</a></li>
+<li><a href="#observaciones">Observaciones y posibles problemas</a></li>
+<li><a href="#resumen">Resumen para una exposición</a></li>
+</ol>
+</section>
+
+<section class="section" id="fundamentos">
+<h2>1. Fundamentos: SQL y PL/pgSQL</h2>
+<p><strong>SQL</strong> es el lenguaje para consultar y modificar datos. <strong>PL/pgSQL</strong> es el lenguaje procedural de PostgreSQL: permite usar variables, condiciones, ciclos y manejo de errores dentro de funciones, procedimientos y bloques.</p>
+<table><tr><th>Instrucción</th><th>¿Para qué sirve?</th></tr>
+<tr><td><code>SELECT</code></td><td>Consulta datos.</td></tr><tr><td><code>INSERT</code></td><td>Agrega registros.</td></tr><tr><td><code>UPDATE</code></td><td>Modifica registros.</td></tr><tr><td><code>DELETE</code></td><td>Elimina registros.</td></tr><tr><td><code>CREATE</code></td><td>Crea objetos como funciones, vistas, tablas y triggers.</td></tr><tr><td><code>CALL</code></td><td>Ejecuta un procedimiento.</td></tr><tr><td><code>BEGIN / END</code></td><td>Delimita un bloque PL/pgSQL. En SQL también existe BEGIN para iniciar una transacción, con un contexto distinto.</td></tr><tr><td><code>DECLARE</code></td><td>Declara variables locales.</td></tr><tr><td><code>IF / ELSE</code></td><td>Evalúa condiciones.</td></tr><tr><td><code>FOR</code></td><td>Repite instrucciones para cada elemento de un conjunto o rango.</td></tr><tr><td><code>RETURN</code></td><td>Devuelve un valor desde una función.</td></tr><tr><td><code>RAISE NOTICE</code></td><td>Muestra un mensaje informativo.</td></tr><tr><td><code>RAISE EXCEPTION</code></td><td>Genera un error y detiene la ejecución de la operación.</td></tr></table>
+<h3>Bloque anónimo DO</h3>
+<pre><code>DO $$
+DECLARE
+    v_numero INTEGER;
+BEGIN
+    v_numero := 10;
+    IF v_numero &gt; 5 THEN
+        RAISE NOTICE 'El número es mayor que 5';
+    END IF;
+END $$;</code></pre>
+<ul><li><code>DO $$ ... $$</code>: ejecuta un bloque procedural anónimo, sin crear una función permanente.</li><li><code>DECLARE</code>: abre la zona de declaración de variables.</li><li><code>v_numero INTEGER</code>: crea una variable entera. El prefijo <code>v_</code> es una convención de nombres, no una regla obligatoria.</li><li><code>:=</code>: asigna un valor a una variable PL/pgSQL.</li><li><code>IF ... THEN ... END IF</code>: ejecuta el bloque solo si la condición es verdadera.</li><li><code>RAISE NOTICE</code>: presenta un aviso que no es un error.</li></ul>
+<p><code>$$</code> es un delimitador de texto de PostgreSQL. Permite escribir el cuerpo del bloque sin tener que escapar cada comilla simple.</p>
+<h3>Función y procedimiento: diferencia</h3>
+<table><tr><th>Función</th><th>Procedimiento</th></tr><tr><td>Se crea con <code>CREATE FUNCTION</code> y declara un tipo de retorno.</td><td>Se crea con <code>CREATE PROCEDURE</code>.</td></tr><tr><td>Se usa normalmente dentro de expresiones SQL, por ejemplo <code>SELECT fn_total_venta(10)</code>.</td><td>Se ejecuta con <code>CALL nombre(...)</code>.</td></tr><tr><td>Puede devolver un valor mediante <code>RETURN</code>.</td><td>No declara un valor de retorno como una función; puede comunicar resultados mediante parámetros de salida.</td></tr></table>
+</section>
+
+<section class="section" id="demo1">
+<h2>2. Demostración 1: procedimiento que falla</h2>
+<pre><code>CALL pr_facturar_venta(9999, 8, 1);</code></pre>
+<p><strong>Objetivo:</strong> probar que el sistema rechaza una factura si la venta indicada no existe.</p>
+<ul><li><code>CALL</code>: ejecuta un procedimiento almacenado.</li><li><code>pr_facturar_venta</code>: nombre del procedimiento.</li><li><code>9999</code>: identificador de la venta.</li><li><code>8</code>: identificador del usuario que realiza la operación.</li><li><code>1</code>: identificador del turno de caja.</li></ul>
+<p>Dentro del procedimiento se ejecuta una validación similar a esta:</p>
+<pre><code>IF NOT EXISTS (
+    SELECT 1
+    FROM venta
+    WHERE id_venta = p_id_venta
+) THEN
+    RAISE EXCEPTION 'La venta % no existe', p_id_venta;
+END IF;</code></pre>
+<p><code>EXISTS</code> comprueba si la consulta encuentra al menos una fila. <code>NOT EXISTS</code> comprueba lo contrario. <code>SELECT 1</code> solo interesa para comprobar que haya una fila; el valor 1 no se usa como dato de negocio. <code>RAISE EXCEPTION</code> genera un error. El símbolo <code>%</code> se sustituye por el valor de <code>p_id_venta</code>.</p>
+<div class="callout success"><strong>Resultado esperado:</strong> un error parecido a <code>La venta 9999 no existe</code>. Es una prueba exitosa del control de errores: el resultado deseado de la prueba es que la operación sea rechazada.</div>
+</section>
+
+<section class="section" id="demo2">
+<h2>3. Demostración 2: crear venta y preparar comanda</h2>
+<p><strong>Objetivo:</strong> crear una venta, asociarle una comanda, añadir productos y ejecutar la preparación para descontar del inventario los ingredientes necesarios.</p>
+<h3>3.1 Declarar variables</h3>
+<pre><code>DO $$
+DECLARE
+  v_mesa int;
+  v_venta int;
+  v_comanda int;
+BEGIN</code></pre>
+<p>Se declaran tres variables enteras: <code>v_mesa</code> guarda el ID de la mesa; <code>v_venta</code>, el ID de la venta recién creada; y <code>v_comanda</code>, el ID de la comanda.</p>
+<h3>3.2 Buscar la mesa</h3>
+<pre><code>SELECT id_mesa INTO v_mesa
+FROM mesa
+WHERE numero = 5;</code></pre>
+<p>Busca el identificador de la mesa cuyo número visible es 5. En PL/pgSQL, <code>INTO v_mesa</code> guarda el resultado de la consulta en la variable. Se espera que la consulta encuentre una sola mesa.</p>
+<h3>3.3 Crear la venta</h3>
+<pre><code>INSERT INTO venta (id_mesa, personas, id_usuario, estado)
+VALUES (v_mesa, 2, 5, 'Abierta')
+RETURNING id_venta INTO v_venta;</code></pre>
+<p><code>INSERT INTO</code> indica la tabla y las columnas que recibirán datos. <code>VALUES</code> aporta los valores en el mismo orden de las columnas. <code>RETURNING id_venta</code> recupera el ID generado por la inserción y <code>INTO v_venta</code> lo guarda en la variable.</p>
+<h3>3.4 Crear la comanda</h3>
+<pre><code>INSERT INTO comanda (id_venta, id_usuario, estado)
+VALUES (v_venta, 5, 'Pendiente')
+RETURNING id_comanda INTO v_comanda;</code></pre>
+<p>Inserta una comanda vinculada a la venta recién creada. Comienza en estado <code>Pendiente</code>. Su identificador queda guardado en <code>v_comanda</code>.</p>
+<h3>3.5 Agregar productos</h3>
+<pre><code>INSERT INTO detalle_comanda (id_comanda, id_producto, cantidad)
+VALUES
+  (v_comanda, 4, 2),
+  (v_comanda, 8, 1);</code></pre>
+<p>Inserta dos líneas en el detalle: dos unidades del producto con ID 4 y una unidad del producto con ID 8. Cada fila representa un producto y su cantidad dentro de la comanda.</p>
+<h3>3.6 Preparar la comanda</h3>
+<pre><code>CALL pr_preparar_comanda(v_comanda);</code></pre>
+<p>Ejecuta el procedimiento de preparación. Este llama a la función que valida el estado, calcula los ingredientes requeridos, descuenta las existencias y registra los movimientos de inventario. Si no hay suficiente stock, lanza una excepción y no debe quedar aplicada parcialmente la operación.</p>
+<h3>3.7 Mostrar un aviso y cerrar el bloque</h3>
+<pre><code>RAISE NOTICE 'Comanda % preparada exitosamente para la venta %',
+             v_comanda, v_venta;
+END $$;</code></pre>
+<p>Muestra un mensaje con los identificadores de la comanda y la venta. <code>END</code> cierra el bloque PL/pgSQL y <code>$$</code> cierra el cuerpo del <code>DO</code>.</p>
+<h3>3.8 Verificar el estado</h3>
+<pre><code>SELECT id_comanda, estado
+FROM comanda
+ORDER BY id_comanda DESC
+LIMIT 1;</code></pre>
+<p><code>ORDER BY id_comanda DESC</code> ordena del ID más alto al más bajo; <code>LIMIT 1</code> devuelve solo la primera fila. Se usa para revisar la comanda con ID más reciente. El comentario del código espera ver <code>En preparación</code>.</p>
+<div class="callout warning"><strong>Atención:</strong> el bloque depende de que exista la mesa número 5, de que el usuario 5 sea válido, de que los productos 4 y 8 existan y estén activos, y de que haya inventario suficiente. También depende de que la comanda pueda pasar de <code>Pendiente</code> a <code>En preparación</code>.</div>
+</section>
+
+<section class="section" id="demo3">
+<h2>4. Demostración 3: transacción y ROLLBACK</h2>
+<pre><code>BEGIN;
+
+UPDATE ingrediente
+SET stock = 0
+WHERE codigo = 'ING-019';
+
+SELECT codigo, stock AS stock_antes_rollback
+FROM ingrediente
+WHERE codigo = 'ING-019';
+
+ROLLBACK;
+
+SELECT codigo, stock AS stock_despues_rollback
+FROM ingrediente
+WHERE codigo = 'ING-019';</code></pre>
+<p><strong>Objetivo:</strong> mostrar cómo deshacer un cambio antes de confirmarlo.</p>
+<ol><li><code>BEGIN;</code> inicia una transacción SQL.</li><li><code>UPDATE</code> cambia el stock del ingrediente con código <code>ING-019</code> a cero.</li><li>El primer <code>SELECT</code> muestra el valor temporal dentro de la transacción. <code>AS</code> asigna un alias a la columna para que el resultado se entienda.</li><li><code>ROLLBACK;</code> cancela los cambios realizados desde el último inicio de transacción.</li><li>El último <code>SELECT</code> consulta el stock ya restaurado.</li></ol>
+<div class="callout success"><strong>Idea clave:</strong> <code>ROLLBACK</code> devuelve la base de datos al estado que tenía antes de comenzar la transacción, siempre que los cambios no se hayan confirmado con <code>COMMIT</code>.</div>
+<p>Una transacción agrupa operaciones para que se confirmen o se deshagan como una unidad. Esto se relaciona con las propiedades ACID: atomicidad, consistencia, aislamiento y durabilidad.</p>
+</section>
+
+<section class="section" id="demo4">
+<h2>5. Demostración 4: SAVEPOINT y protección de facturas</h2>
+<p>Este bloque factura la venta creada en el bloque anterior e intenta borrar la factura para demostrar que un trigger lo impide.</p>
+<h3>5.1 Abrir transacción y declarar variables</h3>
+<pre><code>BEGIN;
+
+DO $$
+DECLARE
+  v_venta int;
+  v_turno int;
+  v_total numeric;
+BEGIN</code></pre>
+<p><code>BEGIN;</code> inicia la transacción SQL. El bloque <code>DO</code> declara los IDs y el total. <code>NUMERIC</code> es un tipo numérico apropiado para importes porque permite precisión decimal.</p>
+<h3>5.2 Buscar la venta y el turno abierto</h3>
+<pre><code>SELECT id_venta INTO v_venta
+FROM venta
+ORDER BY id_venta DESC
+LIMIT 1;
+
+SELECT id_turno_caja INTO v_turno
+FROM turno_caja
+WHERE estado = 'Abierto'
+LIMIT 1;</code></pre>
+<p>La primera consulta toma la venta con el ID más alto. La segunda busca un turno de caja abierto y guarda su ID. <code>LIMIT 1</code> evita devolver más de una fila, pero no garantiza cuál turno se elige si hay varios abiertos porque no hay <code>ORDER BY</code>.</p>
+<h3>5.3 Calcular el total</h3>
+<pre><code>v_total := fn_total_venta(v_venta);</code></pre>
+<p>Llama a la función <code>fn_total_venta</code> y guarda el importe calculado en <code>v_total</code>. El operador <code>:=</code> asigna el resultado a la variable.</p>
+<h3>5.4 Facturar</h3>
+<pre><code>CALL pr_facturar_venta(
+  v_venta, 8, v_turno,
+  p_efectivo =&gt; v_total,
+  p_tarjeta =&gt; 0
+);</code></pre>
+<p>Ejecuta el procedimiento. Los tres primeros argumentos son posicionales: venta, usuario y turno. Luego usa argumentos nombrados con <code>=&gt;</code>: todo el total se registra como efectivo y cero como tarjeta. Los parámetros omitidos utilizan sus valores predeterminados, si los tienen.</p>
+<p>El procedimiento valida que exista la venta y que el turno esté abierto, y después llama a la función de facturación, que registra la factura y los movimientos asociados.</p>
+<h3>5.5 Crear un punto de recuperación</h3>
+<pre><code>SAVEPOINT antes_del_borrado;</code></pre>
+<p><code>SAVEPOINT</code> crea un punto intermedio dentro de la transacción. Permite deshacer lo ocurrido después de ese punto sin cancelar lo anterior.</p>
+<h3>5.6 Intentar borrar la factura</h3>
+<pre><code>DELETE FROM factura
+WHERE id_factura = (
+  SELECT max(id_factura) FROM factura
+);</code></pre>
+<p>Intenta eliminar la factura cuyo ID es el máximo, es decir, normalmente la última creada. El trigger <code>trg_proteger_factura</code> se ejecuta antes del borrado y lanza una excepción. Por tanto, PostgreSQL rechaza el <code>DELETE</code>.</p>
+<h3>5.7 Recuperar la transacción</h3>
+<pre><code>ROLLBACK TO antes_del_borrado;
+COMMIT;</code></pre>
+<p><code>ROLLBACK TO</code> deshace los cambios posteriores al savepoint y deja viva la transacción. <code>COMMIT</code> confirma lo que queda de la transacción: en este caso, la factura creada y el cobro, pero no el borrado rechazado.</p>
+<div class="callout warning"><strong>Importante al ejecutarlo en una consola:</strong> cuando el <code>DELETE</code> provoca un error, PostgreSQL deja la transacción en estado fallido. Debes ejecutar <code>ROLLBACK TO antes_del_borrado;</code> como una instrucción posterior, dentro de la misma sesión y antes de intentar otras consultas o el <code>COMMIT</code>. Si el cliente SQL cancela toda la transacción o cierra la conexión, el flujo puede ser distinto.</div>
+<h3>5.8 Verificar la factura</h3>
+<pre><code>SELECT v.id_venta,
+       v.estado AS estado_venta,
+       (SELECT count(*)
+        FROM factura f
+        WHERE f.id_venta = v.id_venta) AS facturas_asociadas
+FROM venta v
+ORDER BY v.id_venta DESC
+LIMIT 1;</code></pre>
+<p>Consulta la venta más reciente y cuenta cuántas facturas están relacionadas con ella. La subconsulta <code>SELECT count(*)</code> devuelve el número de filas asociadas. Se espera que la venta esté <code>Pagada</code> y conserve su factura.</p>
+</section>
+
+<section class="section" id="demo5">
+<h2>6. Demostración 5: trigger de auditoría</h2>
+<pre><code>UPDATE producto
+SET precio_venta = 5000
+WHERE codigo = 'P-008';
+
+SELECT tabla, campo, valor_anterior, valor_nuevo, usuario_bd
+FROM auditoria
+ORDER BY id_auditoria DESC
+LIMIT 1;</code></pre>
+<p><strong>Objetivo:</strong> cambiar el precio de un producto y revisar si el sistema registró automáticamente quién hizo el cambio y cuál era el valor anterior y el nuevo.</p>
+<p>El <code>UPDATE</code> cambia el precio del producto identificado por el código <code>P-008</code>. Como la tabla <code>producto</code> tiene un trigger <code>AFTER UPDATE OF precio_venta, activo</code>, PostgreSQL ejecuta la función de auditoría después de una actualización que afecte esas columnas.</p>
+<p>La consulta a <code>auditoria</code> revisa la última fila registrada. <code>valor_anterior</code> y <code>valor_nuevo</code> permiten comparar los datos; <code>usuario_bd</code> identifica el usuario de la sesión de base de datos.</p>
+<div class="callout success">La auditoría es automática: la aplicación no necesita insertar manualmente una fila de bitácora cada vez que cambia el precio.</div>
+</section>
+
+<section class="section" id="demo6">
+<h2>7. Demostración 6: seguridad con roles</h2>
+<pre><code>SET ROLE rol_analista;
+
+SELECT seudonimo, rol
+FROM v_analisis_personal
+LIMIT 3;
+
+RESET ROLE;</code></pre>
+<p><strong>Objetivo:</strong> demostrar que un usuario con permisos limitados puede consultar una vista autorizada, pero no necesariamente las tablas originales.</p>
+<ul><li><code>SET ROLE rol_analista;</code>: cambia el rol efectivo de la sesión al rol analista, si el usuario tiene permiso para asumirlo.</li><li><code>SELECT ... FROM v_analisis_personal</code>: consulta una vista que expone los campos permitidos o anonimizados.</li><li><code>LIMIT 3</code>: muestra como máximo tres filas.</li><li><code>RESET ROLE;</code>: vuelve al rol efectivo previo de la sesión.</li></ul>
+<p>El comentario del código propone probar <code>SELECT * FROM usuario;</code>. Si el rol no tiene privilegios sobre esa tabla, PostgreSQL devolverá un error de permisos. La vista puede estar autorizada aunque la tabla base no lo esté, según cómo se haya definido y configurado su seguridad.</p>
+<p><strong>RLS</strong> significa Row-Level Security o seguridad a nivel de fila. Permite definir políticas que restringen qué filas puede consultar o modificar un rol. <strong>GRANT</strong> concede privilegios como <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code> o <code>DELETE</code>. En el fragmento mostrado solo aparece el cambio de rol; las políticas y concesiones propiamente dichas deben estar definidas en el archivo de seguridad.</p>
+</section>
+
+<section class="section" id="funciones">
+<h2>8. Archivo 003: lógica de negocio en el servidor</h2>
+<p>Este archivo crea una función auxiliar, una vista de consumo de ingredientes, varias funciones de negocio y dos procedimientos. La lógica queda centralizada en PostgreSQL para que las reglas no dependan únicamente de la aplicación que se conecte.</p>
+
+<h3>8.1 Función variádica: num_nonzero_pagos</h3>
+<pre><code>CREATE FUNCTION num_nonzero_pagos(VARIADIC montos numeric[])
+RETURNS int
+LANGUAGE sql IMMUTABLE
+AS $$
+  SELECT count(*)::int
+  FROM unnest(montos) m
+  WHERE m &gt; 0
+$$;</code></pre>
+<p><strong>Finalidad:</strong> contar cuántos importes de pago son mayores que cero. Sirve para determinar si el pago usa uno o varios medios.</p>
+<ul><li><code>CREATE FUNCTION</code>: crea una función.</li><li><code>VARIADIC</code>: permite recibir una cantidad variable de argumentos.</li><li><code>montos numeric[]</code>: dentro de la función los importes se reciben como un arreglo numérico.</li><li><code>RETURNS int</code>: la función devuelve un entero.</li><li><code>LANGUAGE sql</code>: el cuerpo está escrito en SQL, no en PL/pgSQL.</li><li><code>IMMUTABLE</code>: declara que el resultado depende solo de los argumentos y no cambia para los mismos argumentos.</li><li><code>unnest(montos)</code>: convierte los elementos del arreglo en filas.</li><li><code>WHERE m &gt; 0</code>: conserva los importes positivos.</li><li><code>count(*)::int</code>: cuenta las filas y convierte el resultado al tipo entero mediante <code>::int</code>.</li></ul>
+<p>Ejemplo: <code>num_nonzero_pagos(10000, 0, 5000)</code> devuelve <code>2</code>, porque hay dos importes positivos.</p>
+
+<h3>8.2 Vista: v_consumo_producto</h3>
+<pre><code>CREATE VIEW v_consumo_producto AS
+SELECT id_producto, id_ingrediente, sum(cantidad) AS cantidad
+FROM (
+  SELECT r.id_producto, r.id_ingrediente, r.cantidad
+  FROM receta r
+  UNION ALL
+  SELECT c.id_combo, r.id_ingrediente, r.cantidad * c.cantidad
+  FROM componente_combo c
+  JOIN receta r ON r.id_producto = c.id_producto_hijo
+) x
+GROUP BY id_producto, id_ingrediente;</code></pre>
+<p><strong>Finalidad:</strong> crear una vista que unifica los ingredientes que consume un producto vendido directamente y los ingredientes que consume un combo.</p>
+<p>Primera consulta: toma cada ingrediente de la receta normal, con su cantidad por producto. Segunda consulta: recorre los componentes de cada combo y multiplica la cantidad de ingrediente de la receta hija por la cantidad de ese producto hijo incluida en el combo.</p>
+<ul><li><code>CREATE VIEW</code>: crea una vista, es decir, una consulta guardada que puede consultarse como si fuera una tabla.</li><li><code>UNION ALL</code>: concatena los resultados de ambas consultas y conserva duplicados. Se usa porque luego se suman las cantidades.</li><li><code>JOIN</code>: combina filas relacionadas entre tablas.</li><li><code>ON</code>: especifica la condición de relación del JOIN.</li><li><code>AS x</code>: asigna el alias <code>x</code> a la subconsulta.</li><li><code>GROUP BY</code>: agrupa por producto e ingrediente.</li><li><code>SUM(cantidad)</code>: suma el consumo cuando un ingrediente aparece más de una vez.</li></ul>
+<p>La vista facilita que las funciones de inventario calculen el consumo sin repetir toda la lógica de recetas y combos.</p>
+
+<h3>8.3 Función fn_total_venta</h3>
+<pre><code>CREATE FUNCTION fn_total_venta(p_id_venta int)
+RETURNS numeric
+LANGUAGE sql STABLE
+AS $$
+  SELECT coalesce(sum(d.cantidad * p.precio_venta), 0)
+  FROM comanda c
+  JOIN detalle_comanda d ON d.id_comanda = c.id_comanda
+  JOIN producto p ON p.id_producto = d.id_producto
+  WHERE c.id_venta = p_id_venta;
+$$;</code></pre>
+<p><strong>Finalidad:</strong> calcular el subtotal de productos consumidos en una venta.</p>
+<p>Relaciona las comandas con sus detalles y los detalles con los productos. Para cada línea calcula <code>cantidad × precio_venta</code>, y luego suma todas las líneas que pertenecen a la venta solicitada.</p>
+<ul><li><code>p_id_venta</code>: parámetro de entrada; la letra <code>p_</code> es una convención para parámetros.</li><li><code>RETURNS numeric</code>: devuelve un importe decimal.</li><li><code>STABLE</code>: indica que la función no modifica datos y que, dentro de una misma sentencia, sus resultados son estables para la misma instantánea de datos.</li><li><code>COALESCE(valor, 0)</code>: si la suma resulta <code>NULL</code> —por ejemplo, si no hay consumos— devuelve cero.</li><li><code>SUM</code>: suma los importes.</li></ul>
+<p>Ejemplo conceptual: si una venta contiene 2 productos de $10.000 y 1 de $5.000, el subtotal es $25.000.</p>
+
+<h3>8.4 Función fn_costo_producto</h3>
+<pre><code>CREATE FUNCTION fn_costo_producto(p_id_producto int)
+RETURNS numeric
+LANGUAGE plpgsql STABLE
+AS $$
+DECLARE
+  v_costo numeric;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM producto
+    WHERE id_producto = p_id_producto
+  ) THEN
+    RAISE EXCEPTION 'El producto % no existe', p_id_producto;
+  END IF;
+
+  SELECT sum(v.cantidad * i.precio_referencia)
+  INTO v_costo
+  FROM v_consumo_producto v
+  JOIN ingrediente i USING (id_ingrediente)
+  WHERE v.id_producto = p_id_producto;
+
+  RETURN round(v_costo, 2);
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> calcular cuánto cuesta producir un producto según los ingredientes que necesita y el precio de referencia de cada ingrediente.</p>
+<ol><li>Declara <code>v_costo</code> para guardar el resultado.</li><li>Comprueba que el producto exista.</li><li>Si no existe, genera una excepción.</li><li>Consulta la vista de consumo y la tabla de ingredientes.</li><li>Multiplica la cantidad requerida por el precio de referencia y suma los resultados.</li><li><code>ROUND(v_costo, 2)</code> redondea a dos decimales.</li><li><code>RETURN</code> entrega el costo calculado.</li></ol>
+<p><code>USING (id_ingrediente)</code> es una forma abreviada de hacer un JOIN cuando ambas tablas comparten una columna con el mismo nombre.</p>
+
+<h3>8.5 Función fn_preparar_comanda</h3>
+<pre><code>CREATE FUNCTION fn_preparar_comanda(p_id_comanda int)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_estado text;
+  r record;
+BEGIN
+  SELECT estado INTO v_estado
+  FROM comanda
+  WHERE id_comanda = p_id_comanda
+  FOR UPDATE;
+
+  IF v_estado IS NULL THEN
+    RAISE EXCEPTION 'La comanda % no existe', p_id_comanda;
+  END IF;
+
+  IF v_estado &lt;&gt; 'Pendiente' THEN
+    RAISE EXCEPTION
+      'La comanda % está en estado %, solo se prepara una Pendiente',
+      p_id_comanda, v_estado;
+  END IF;
+
+  FOR r IN
+    SELECT v.id_ingrediente,
+           sum(v.cantidad * d.cantidad) AS requerido
+    FROM detalle_comanda d
+    JOIN v_consumo_producto v USING (id_producto)
+    WHERE d.id_comanda = p_id_comanda
+    GROUP BY v.id_ingrediente
+    ORDER BY v.id_ingrediente
+  LOOP
+    UPDATE ingrediente
+    SET stock = stock - r.requerido
+    WHERE id_ingrediente = r.id_ingrediente
+      AND stock &gt;= r.requerido;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION
+        'Stock insuficiente del ingrediente % para la comanda %',
+        r.id_ingrediente, p_id_comanda
+        USING ERRCODE = 'check_violation';
+    END IF;
+
+    INSERT INTO movimiento_inventario
+      (id_ingrediente, tipo, cantidad, motivo)
+    VALUES
+      (r.id_ingrediente, 'SALIDA', r.requerido,
+       'Comanda #' || p_id_comanda);
+  END LOOP;
+
+  UPDATE comanda
+  SET estado = 'En preparación'
+  WHERE id_comanda = p_id_comanda;
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> validar y preparar una comanda descontando los ingredientes requeridos del inventario y dejando evidencia del movimiento.</p>
+<h4>Explicación de las partes importantes</h4>
+<ul><li><code>RETURNS void</code>: la función no devuelve un valor de negocio; su propósito es ejecutar acciones.</li><li><code>v_estado text</code>: variable que guarda el estado actual de la comanda.</li><li><code>r record</code>: variable de tipo registro; puede contener las columnas de cada fila recorrida por el ciclo.</li><li><code>FOR UPDATE</code>: bloquea la fila de la comanda seleccionada para evitar que otra transacción la modifique simultáneamente mientras se procesa.</li><li><code>&lt;&gt;</code>: operador “distinto de”.</li><li><code>FOR r IN (...) LOOP</code>: recorre cada ingrediente requerido y su cantidad calculada.</li><li><code>GROUP BY</code>: agrupa el consumo por ingrediente.</li><li><code>ORDER BY</code>: establece un orden de procesamiento; puede ayudar a mantener un orden consistente al tomar bloqueos.</li><li><code>stock &gt;= r.requerido</code>: solo permite descontar si hay existencias suficientes.</li><li><code>IF NOT FOUND</code>: comprueba si la última instrucción SQL afectó o encontró alguna fila. Si el UPDATE no pudo descontar, se interpreta como stock insuficiente.</li><li><code>USING ERRCODE = 'check_violation'</code>: asigna al error un código SQLSTATE asociado a una violación de restricción CHECK.</li><li><code>INSERT INTO movimiento_inventario</code>: registra la salida de ingredientes.</li><li><code>||</code>: concatena cadenas de texto.</li><li>Al final, cambia el estado de la comanda a <code>En preparación</code>.</li></ul>
+<div class="callout success"><strong>Protección transaccional:</strong> si un ingrediente no tiene stock suficiente, la excepción aborta la operación actual. Los descuentos y movimientos hechos antes en esa misma transacción se revierten, siempre que el error no sea capturado y se continúe de forma explícita.</div>
+
+<h3>8.6 Función fn_facturar_venta</h3>
+<p>Es la lógica central de facturación. Valida la venta y el turno, calcula el importe, determina el método de pago, inserta la factura y sus detalles, registra los ingresos de caja y cierra la venta.</p>
+<pre><code>CREATE FUNCTION fn_facturar_venta(
+  p_id_venta int, p_id_usuario int, p_id_turno int,
+  p_efectivo numeric DEFAULT 0,
+  p_tarjeta numeric DEFAULT 0,
+  p_transferencia numeric DEFAULT 0,
+  p_descuento numeric DEFAULT 0,
+  p_propina numeric DEFAULT 0,
+  p_fecha timestamp DEFAULT localtimestamp
+) RETURNS int
+LANGUAGE plpgsql AS $$</code></pre>
+<p>Los parámetros <code>p_...</code> son datos que recibe la función. <code>DEFAULT</code> establece un valor si el argumento no se proporciona. <code>localtimestamp</code> toma la fecha y hora local de la sesión sin zona horaria. La función devuelve un entero: el ID de la factura creada.</p>
+<p>Variables declaradas:</p>
+<table><tr><th>Variable</th><th>Uso</th></tr><tr><td><code>v_venta venta%ROWTYPE</code></td><td>Puede almacenar una fila completa con la estructura de la tabla <code>venta</code>.</td></tr><tr><td><code>v_subtotal</code></td><td>Subtotal calculado.</td></tr><tr><td><code>v_total</code></td><td>Total final.</td></tr><tr><td><code>v_id</code></td><td>ID de la factura insertada.</td></tr><tr><td><code>v_metodo</code></td><td>Texto con el método de pago determinado.</td></tr></table>
+<p><code>%ROWTYPE</code> permite declarar una variable con la estructura de una fila de una tabla o vista.</p>
+<h4>Validar venta y turno</h4>
+<pre><code>SELECT * INTO v_venta
+FROM venta
+WHERE id_venta = p_id_venta
+FOR UPDATE;
+
+IF NOT FOUND THEN
+  RAISE EXCEPTION 'La venta % no existe', p_id_venta;
+END IF;
+
+IF v_venta.estado &lt;&gt; 'Abierta' THEN
+  RAISE EXCEPTION 'La venta % está %, no se puede facturar',
+    p_id_venta, v_venta.estado;
+END IF;
+
+PERFORM 1
+FROM turno_caja
+WHERE id_turno_caja = p_id_turno
+  AND estado = 'Abierto'
+FOR UPDATE;
+
+IF NOT FOUND THEN
+  RAISE EXCEPTION 'El turno de caja % no está abierto', p_id_turno;
+END IF;</code></pre>
+<p><code>SELECT * INTO v_venta</code> guarda la fila completa en la variable. <code>FOR UPDATE</code> bloquea la fila para proteger el proceso frente a modificaciones concurrentes. <code>FOUND</code> es una variable especial de PL/pgSQL que indica si la última instrucción SQL encontró o afectó filas. <code>PERFORM</code> ejecuta una consulta cuando no se necesita guardar su resultado.</p>
+<h4>Calcular subtotal y total</h4>
+<pre><code>v_subtotal := fn_total_venta(p_id_venta);
+IF v_subtotal = 0 THEN
+  RAISE EXCEPTION 'La venta % no tiene consumos', p_id_venta;
+END IF;
+v_total := v_subtotal - p_descuento + p_propina;</code></pre>
+<p>Obtiene el subtotal usando la función anterior. Si es cero, no permite facturar. Después calcula el total restando el descuento y sumando la propina.</p>
+<h4>Determinar el método de pago</h4>
+<pre><code>v_metodo := CASE
+  WHEN num_nonzero_pagos(p_efectivo, p_tarjeta, p_transferencia) &gt; 1
+    THEN 'mixto'
+  WHEN p_tarjeta &gt; 0 THEN 'tarjeta'
+  WHEN p_transferencia &gt; 0 THEN 'transferencia'
+  ELSE 'efectivo'
+END;</code></pre>
+<p><code>CASE</code> funciona como una selección de alternativas. Si más de un importe es positivo, el pago es mixto. Si no, revisa si se pagó con tarjeta o transferencia. En los demás casos asigna efectivo.</p>
+<h4>Insertar factura y recuperar su ID</h4>
+<pre><code>INSERT INTO factura (
+  id_venta, id_mesa, id_usuario, cliente, fecha_emision,
+  subtotal, descuento, propina, total_pagar, metodo_pago,
+  monto_efectivo, monto_tarjeta, monto_transferencia
+)
+VALUES (
+  p_id_venta, v_venta.id_mesa, p_id_usuario, v_venta.cliente,
+  p_fecha, v_subtotal, p_descuento, p_propina, v_total, v_metodo,
+  p_efectivo, p_tarjeta, p_transferencia
+)
+RETURNING id_factura INTO v_id;</code></pre>
+<p>Crea el encabezado de la factura con los datos de la venta, importes y medios de pago. <code>RETURNING</code> obtiene el identificador generado.</p>
+<h4>Insertar el detalle de factura</h4>
+<pre><code>INSERT INTO detalle_factura
+  (id_factura, id_producto, cantidad, precio_unitario)
+SELECT v_id, d.id_producto, sum(d.cantidad), p.precio_venta
+FROM comanda c
+JOIN detalle_comanda d USING (id_comanda)
+JOIN producto p USING (id_producto)
+WHERE c.id_venta = p_id_venta
+GROUP BY d.id_producto, p.precio_venta;</code></pre>
+<p>Construye las líneas de factura a partir de los detalles de las comandas de esa venta. Agrupa por producto y precio, suma cantidades y asocia todas las líneas con la factura <code>v_id</code>.</p>
+<h4>Registrar ingresos en caja</h4>
+<pre><code>INSERT INTO historial_caja (
+  id_turno_caja, id_usuario, id_factura, metodo_pago,
+  tipo_pago, monto, descripcion, fecha_movimiento
+)
+SELECT p_id_turno, p_id_usuario, v_id, m.metodo,
+       'ingreso', m.monto, 'Factura #' || v_id, p_fecha
+FROM (
+  VALUES
+    ('efectivo', p_efectivo),
+    ('tarjeta', p_tarjeta),
+    ('transferencia', p_transferencia)
+) AS m(metodo, monto)
+WHERE m.monto &gt; 0;</code></pre>
+<p><code>VALUES</code> crea aquí un pequeño conjunto de tres filas en memoria. El alias <code>m(metodo, monto)</code> nombra la tabla derivada y sus columnas. El filtro guarda únicamente los medios cuyo importe sea positivo.</p>
+<h4>Cerrar venta, comandas y mesa</h4>
+<pre><code>UPDATE venta
+SET estado = 'Pagada', fecha_cierre = p_fecha
+WHERE id_venta = p_id_venta;
+
+UPDATE comanda
+SET estado = 'Cerrado'
+WHERE id_venta = p_id_venta;
+
+IF v_venta.id_mesa IS NOT NULL THEN
+  UPDATE mesa
+  SET estado = 'Libre', id_usuario = NULL
+  WHERE id_mesa = v_venta.id_mesa;
+
+  INSERT INTO historial_mesa
+    (id_mesa, id_venta, id_usuario, estado, monto, motivo, fecha_accion)
+  VALUES
+    (v_venta.id_mesa, p_id_venta, p_id_usuario, 'Libre',
+     v_total, 'Venta cobrada', p_fecha);
+END IF;
+
+RETURN v_id;</code></pre>
+<p>Marca la venta como pagada, cierra sus comandas y, si tiene una mesa asociada, libera la mesa y registra el cambio en el historial. <code>IS NOT NULL</code> comprueba que el ID de mesa tenga valor. Finalmente devuelve el ID de factura.</p>
+
+<h3>8.7 Función fn_recibir_compra</h3>
+<p><strong>Finalidad:</strong> registrar la recepción de una compra de ingredientes, aumentar el inventario, actualizar precios de referencia y opcionalmente registrar un egreso de caja.</p>
+<pre><code>CREATE FUNCTION fn_recibir_compra(
+  p_id_compra int,
+  p_id_turno int DEFAULT NULL,
+  p_id_usuario int DEFAULT NULL,
+  p_fecha timestamp DEFAULT localtimestamp
+) RETURNS void
+LANGUAGE plpgsql AS $$</code></pre>
+<p>Los parámetros del turno y usuario son opcionales porque su valor predeterminado es <code>NULL</code>. La función no devuelve un dato: devuelve <code>void</code>.</p>
+<p>Flujo interno:</p>
+<ol><li>Busca la compra y bloquea su fila con <code>FOR UPDATE</code>.</li><li>Comprueba que el estado sea exactamente <code>REGISTRADA</code>. <code>IS DISTINCT FROM</code> compara incluso cuando hay valores NULL, a diferencia de la comparación normal.</li><li>Calcula el total con <code>SUM(cantidad * precio_aplicado)</code>.</li><li>Si no hay detalle, la suma queda en NULL y se lanza una excepción.</li><li>Actualiza el stock sumando las cantidades recibidas y actualiza el precio de referencia.</li><li>Inserta movimientos de inventario de tipo <code>ENTRADA</code>.</li><li>Marca la compra como <code>RECIBIDA</code> y guarda el total.</li><li>Si se proporcionó un turno, registra el pago como egreso en el historial de caja.</li></ol>
+<pre><code>UPDATE ingrediente i
+SET stock = i.stock + d.cantidad,
+    precio_referencia = d.precio_aplicado
+FROM detalle_compra d
+WHERE d.id_compra = p_id_compra
+  AND d.id_ingrediente = i.id_ingrediente;</code></pre>
+<p>Esta es una actualización usando otra tabla. <code>i</code> y <code>d</code> son alias. Por cada línea de detalle relacionada con el ingrediente, suma la cantidad recibida al stock y actualiza el costo de referencia.</p>
+
+<h3>8.8 Función fn_cerrar_turno</h3>
+<p><strong>Finalidad:</strong> cerrar un turno de caja, calcular ingresos y egresos, guardar el monto contado y calcular la diferencia entre el efectivo esperado y el contado.</p>
+<pre><code>CREATE FUNCTION fn_cerrar_turno(
+  p_id_turno int,
+  p_id_usuario int,
+  p_monto_final numeric,
+  p_fecha timestamp DEFAULT localtimestamp
+) RETURNS numeric
+LANGUAGE plpgsql AS $$</code></pre>
+<p>Devuelve un valor <code>numeric</code>: la diferencia de caja.</p>
+<p>Primero obtiene el monto inicial del turno abierto y bloquea esa fila. Después usa agregaciones condicionales:</p>
+<pre><code>sum(h.monto) FILTER (
+  WHERE tipo_pago = 'ingreso'
+    AND h.metodo_pago = 'efectivo'
+)</code></pre>
+<p><code>FILTER (WHERE ...)</code> hace que una agregación considere solo las filas que cumplen esa condición. El código calcula por separado ingresos en efectivo, tarjeta, transferencias, egresos totales y egresos en efectivo. <code>COALESCE(..., 0)</code> convierte una suma nula en cero.</p>
+<p>La consulta une el historial de caja con facturas y excluye las facturas anuladas mediante:</p>
+<pre><code>WHERE h.id_turno_caja = p_id_turno
+  AND f.estado IS DISTINCT FROM 'Anulada';</code></pre>
+<p>Luego calcula:</p>
+<pre><code>v_dif := p_monto_final - (v_ini + ef - eg_ef);</code></pre>
+<p>Es decir: efectivo contado menos efectivo esperado. El efectivo esperado es el monto inicial más ingresos en efectivo menos egresos en efectivo. Una diferencia positiva indica sobrante; una negativa, faltante.</p>
+<p>Finalmente actualiza el turno a <code>Cerrado</code>, guarda la fecha, el usuario que lo cierra, el monto contado, los totales por medio de pago, los egresos y la diferencia. Devuelve esa diferencia.</p>
+<div class="callout warning"><strong>Detalle a tener presente:</strong> la fórmula de diferencia usa egresos en efectivo (<code>eg_ef</code>), mientras que <code>egresos_totales</code> guarda todos los egresos. Es intencional si la diferencia física de caja debe considerar solo efectivo.</div>
+
+<h3>8.9 Procedimiento pr_preparar_comanda</h3>
+<pre><code>CREATE OR REPLACE PROCEDURE pr_preparar_comanda(p_id_comanda int)
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM comanda
+    WHERE id_comanda = p_id_comanda
+  ) THEN
+    RAISE EXCEPTION 'La comanda % no existe', p_id_comanda;
+  END IF;
+
+  PERFORM fn_preparar_comanda(p_id_comanda);
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> ofrecer una operación ejecutable con <code>CALL</code> para preparar una comanda. Primero comprueba que exista; después ejecuta la función que contiene la lógica real.</p>
+<p><code>CREATE OR REPLACE</code> crea el procedimiento o reemplaza su definición si ya existe con la misma identidad. <code>PERFORM</code> ejecuta la función sin utilizar un resultado. Esta función devuelve <code>void</code>, por lo que no hay un valor que guardar.</p>
+
+<h3>8.10 Procedimiento pr_facturar_venta</h3>
+<pre><code>CREATE OR REPLACE PROCEDURE pr_facturar_venta(
+  p_id_venta int, p_id_usuario int, p_id_turno int,
+  p_efectivo numeric DEFAULT 0,
+  p_tarjeta numeric DEFAULT 0,
+  p_transferencia numeric DEFAULT 0,
+  p_descuento numeric DEFAULT 0,
+  p_propina numeric DEFAULT 0,
+  p_fecha timestamp DEFAULT localtimestamp
+)
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM venta
+    WHERE id_venta = p_id_venta
+  ) THEN
+    RAISE EXCEPTION 'La venta % no existe', p_id_venta;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM turno_caja
+    WHERE id_turno_caja = p_id_turno
+      AND estado = 'Abierto'
+  ) THEN
+    RAISE EXCEPTION 'El turno de caja % no está abierto', p_id_turno;
+  END IF;
+
+  PERFORM fn_facturar_venta(
+    p_id_venta, p_id_usuario, p_id_turno,
+    p_efectivo, p_tarjeta, p_transferencia,
+    p_descuento, p_propina, p_fecha
+  );
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> ser la interfaz pública para facturar. Comprueba que la venta exista y que el turno esté abierto. Si las comprobaciones pasan, delega el trabajo a <code>fn_facturar_venta</code>.</p>
+<p>Así se separa la interfaz de ejecución (procedimiento) de la lógica de cálculo y escritura (función). La función vuelve a validar algunas condiciones y bloquea las filas relevantes, lo que aporta una segunda protección durante la operación.</p>
+</section>
+
+<section class="section" id="triggers">
+<h2>9. Archivo 004: triggers y validaciones automáticas</h2>
+<p>Un <strong>trigger</strong> es un mecanismo que hace que PostgreSQL ejecute automáticamente una función cuando ocurre un evento sobre una tabla, por ejemplo un INSERT, UPDATE o DELETE. En PostgreSQL el trigger llama a una función que devuelve el tipo especial <code>trigger</code>.</p>
+<h3>9.1 Tabla de auditoría</h3>
+<pre><code>CREATE TABLE auditoria (
+  id_auditoria bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tabla varchar NOT NULL,
+  id_registro int NOT NULL,
+  campo varchar NOT NULL,
+  valor_anterior text,
+  valor_nuevo text,
+  usuario_bd varchar NOT NULL,
+  fecha timestamptz NOT NULL DEFAULT now()
+);</code></pre>
+<p>Esta tabla almacena la bitácora de cambios. <code>BIGINT</code> es un entero grande. <code>GENERATED ALWAYS AS IDENTITY</code> hace que PostgreSQL genere automáticamente el identificador. <code>PRIMARY KEY</code> define la llave primaria. <code>NOT NULL</code> obliga a que la columna tenga un valor. <code>TEXT</code> guarda cadenas de longitud variable. <code>TIMESTAMPTZ</code> guarda una fecha y hora con información de zona horaria. <code>DEFAULT now()</code> asigna la fecha y hora actual si no se proporciona otra.</p>
+
+<h3>9.2 T1: función fn_auditar</h3>
+<pre><code>CREATE FUNCTION fn_auditar() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_campo text;
+  v_old jsonb := to_jsonb(OLD);
+  v_new jsonb := to_jsonb(NEW);
+BEGIN
+  FOR i IN 1 .. TG_NARGS - 1 LOOP
+    v_campo := TG_ARGV[i];
+
+    IF v_old -&gt;&gt; v_campo IS DISTINCT FROM
+       v_new -&gt;&gt; v_campo THEN
+      INSERT INTO auditoria (
+        tabla, id_registro, campo, valor_anterior,
+        valor_nuevo, usuario_bd
+      )
+      VALUES (
+        TG_TABLE_NAME,
+        (v_new -&gt;&gt; TG_ARGV[0])::int,
+        v_campo,
+        v_old -&gt;&gt; v_campo,
+        v_new -&gt;&gt; v_campo,
+        session_user
+      );
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> detectar qué columnas cambiaron y registrar el valor anterior y el nuevo en la tabla <code>auditoria</code>.</p>
+<ul><li><code>RETURNS trigger</code>: indica que la función está destinada a ser llamada por un trigger.</li><li><code>SECURITY DEFINER</code>: ejecuta la función con los privilegios de su propietario, no con los del usuario que hizo la operación. Por eso el usuario de la aplicación puede no necesitar permiso directo para insertar en la tabla de auditoría.</li><li><code>SET search_path = public, pg_temp</code>: fija el camino de búsqueda de objetos para esta función. Es una medida importante de seguridad cuando se usa SECURITY DEFINER.</li><li><code>OLD</code>: fila anterior a la modificación.</li><li><code>NEW</code>: fila nueva después de la modificación.</li><li><code>to_jsonb(...)</code>: convierte la fila en un objeto JSON binario para acceder a sus columnas de forma dinámica.</li><li><code>TG_NARGS</code>: cantidad de argumentos enviados al trigger.</li><li><code>TG_ARGV[n]</code>: argumento del trigger ubicado en la posición n, empezando por cero.</li><li><code>-&gt;&gt;</code>: operador JSONB que obtiene el valor de una clave como texto.</li><li><code>IS DISTINCT FROM</code>: compara valores considerando correctamente los NULL; detecta diferencias incluso si uno de los dos valores es NULL.</li><li><code>TG_TABLE_NAME</code>: nombre de la tabla que activó el trigger.</li><li><code>::int</code>: convierte el ID obtenido como texto a entero.</li><li><code>session_user</code>: usuario de base de datos que inició la sesión.</li><li><code>RETURN NULL</code>: en un trigger AFTER por fila, el valor de retorno se ignora.</li></ul>
+<p>El primer argumento enviado al trigger es el nombre de la columna llave; los siguientes son los nombres de las columnas que se auditan.</p>
+<h3>9.3 Triggers que activan la auditoría</h3>
+<pre><code>CREATE TRIGGER trg_auditar_producto
+AFTER UPDATE OF precio_venta, activo ON producto
+FOR EACH ROW
+EXECUTE FUNCTION fn_auditar(
+  'id_producto', 'precio_venta', 'activo'
+);
+
+CREATE TRIGGER trg_auditar_usuario
+AFTER UPDATE OF rol, activo ON usuario
+FOR EACH ROW
+EXECUTE FUNCTION fn_auditar(
+  'id_usuario', 'rol', 'activo'
+);
+
+CREATE TRIGGER trg_auditar_factura
+AFTER UPDATE OF estado ON factura
+FOR EACH ROW
+EXECUTE FUNCTION fn_auditar(
+  'id_factura', 'estado'
+);</code></pre>
+<p><code>AFTER UPDATE OF ...</code> significa que se activa después de una actualización que incluya alguna de las columnas indicadas en el comando UPDATE. <code>ON</code> señala la tabla. <code>FOR EACH ROW</code> ejecuta el trigger por cada fila afectada. <code>EXECUTE FUNCTION</code> indica la función que se ejecutará y los argumentos que recibirá.</p>
+<p>En este diseño se auditan cambios de precio o estado activo de productos; cambios de rol o estado activo de usuarios; y cambios de estado de facturas.</p>
+
+<h3>9.4 T2: proteger facturas</h3>
+<pre><code>CREATE FUNCTION fn_proteger_factura() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION
+      'Las facturas no se borran: anule la factura %',
+      OLD.id_factura
+      USING ERRCODE = 'restrict_violation';
+  END IF;
+
+  IF OLD.estado = 'Anulada' THEN
+    RAISE EXCEPTION
+      'La factura % está anulada y no admite cambios',
+      OLD.id_factura
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF OLD.estado = 'Pagada'
+     AND (NEW.estado &lt;&gt; 'Anulada'
+          OR to_jsonb(NEW) - 'estado'
+             IS DISTINCT FROM to_jsonb(OLD) - 'estado') THEN
+    RAISE EXCEPTION
+      'La factura % ya fue pagada: solo puede anularse',
+      OLD.id_factura
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NEW;
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> impedir que se borren facturas y proteger los datos de una factura pagada. La regla del negocio es que una factura emitida no se elimina; si hay que corregirla, se anula siguiendo el proceso correspondiente.</p>
+<ul><li><code>TG_OP</code>: variable especial que indica el evento que activó el trigger, por ejemplo <code>DELETE</code> o <code>UPDATE</code>.</li><li><code>OLD.id_factura</code>: ID de la factura antes de la operación.</li><li>En un DELETE no hay fila NEW; por eso se utiliza OLD.</li><li>Si la factura ya está anulada, no permite más cambios.</li><li>Si está pagada, permite únicamente cambiar el estado a <code>Anulada</code>, siempre que el resto de las columnas permanezca igual.</li><li><code>to_jsonb(NEW) - 'estado'</code>: convierte la nueva fila a JSONB y elimina la clave <code>estado</code> para comparar el resto de las columnas.</li><li><code>RETURN NEW</code>: en un trigger BEFORE UPDATE, devuelve la fila que se guardará si no se produjo una excepción.</li></ul>
+<pre><code>CREATE TRIGGER trg_proteger_factura
+BEFORE UPDATE OR DELETE ON factura
+FOR EACH ROW
+EXECUTE FUNCTION fn_proteger_factura();</code></pre>
+<p><code>BEFORE</code> ejecuta la validación antes de modificar o borrar la fila. <code>UPDATE OR DELETE</code> hace que se active en cualquiera de esos dos eventos.</p>
+
+<h3>9.5 T3: validar detalles de comandas</h3>
+<pre><code>CREATE FUNCTION fn_validar_detalle_comanda() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_venta text;
+  v_comanda text;
+BEGIN
+  SELECT v.estado, c.estado
+  INTO v_venta, v_comanda
+  FROM comanda c
+  JOIN venta v USING (id_venta)
+  WHERE c.id_comanda = NEW.id_comanda;
+
+  IF v_venta IS NULL THEN
+    RAISE EXCEPTION 'La comanda % no existe', NEW.id_comanda
+      USING ERRCODE = 'foreign_key_violation';
+  END IF;
+
+  IF v_venta &lt;&gt; 'Abierta' THEN
+    RAISE EXCEPTION
+      'No se pueden agregar consumos a una venta %', v_venta
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF v_comanda &lt;&gt; 'Pendiente' THEN
+    RAISE EXCEPTION
+      'La comanda ya está %, cree una nueva', v_comanda
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF NOT (
+    SELECT activo FROM producto
+    WHERE id_producto = NEW.id_producto
+  ) THEN
+    RAISE EXCEPTION 'El producto % está inactivo', NEW.id_producto
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NEW;
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> impedir que se agreguen productos cuando la venta no está abierta, cuando la comanda no está pendiente o cuando el producto está inactivo.</p>
+<ul><li><code>NEW.id_comanda</code>: ID de la comanda que se intenta insertar o modificar.</li><li>El SELECT relaciona comanda y venta para obtener sus estados.</li><li><code>INTO v_venta, v_comanda</code>: guarda los estados en variables.</li><li>Si no encuentra la comanda, lanza una excepción.</li><li>Si la venta no está <code>Abierta</code>, rechaza el detalle.</li><li>Si la comanda no está <code>Pendiente</code>, exige crear otra comanda.</li><li>Comprueba que el producto esté activo.</li><li><code>RETURN NEW</code> permite que la fila continúe hacia la tabla si supera las validaciones.</li></ul>
+<pre><code>CREATE TRIGGER trg_validar_detalle_comanda
+BEFORE INSERT OR UPDATE ON detalle_comanda
+FOR EACH ROW
+EXECUTE FUNCTION fn_validar_detalle_comanda();</code></pre>
+<p>Se ejecuta antes de insertar o actualizar cada fila de <code>detalle_comanda</code>. Por eso puede rechazar el registro antes de que se guarde.</p>
+
+<h3>9.6 T4: validar componentes de combos</h3>
+<pre><code>CREATE FUNCTION fn_validar_combo() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_tipo_combo text;
+  v_tipo_hijo text;
+BEGIN
+  SELECT tipo INTO v_tipo_combo
+  FROM producto
+  WHERE id_producto = NEW.id_combo;
+
+  IF v_tipo_combo IS NULL THEN
+    RAISE EXCEPTION 'El producto % no existe', NEW.id_combo
+      USING ERRCODE = 'foreign_key_violation';
+  END IF;
+
+  IF v_tipo_combo &lt;&gt; 'paquete' THEN
+    RAISE EXCEPTION
+      'El producto % no es de tipo paquete', NEW.id_combo
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  SELECT tipo INTO v_tipo_hijo
+  FROM producto
+  WHERE id_producto = NEW.id_producto_hijo;
+
+  IF v_tipo_hijo IS NULL THEN
+    RAISE EXCEPTION
+      'El producto hijo % no existe', NEW.id_producto_hijo
+      USING ERRCODE = 'foreign_key_violation';
+  END IF;
+
+  IF v_tipo_hijo = 'paquete' THEN
+    RAISE EXCEPTION
+      'Un combo no puede contener otro combo'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NEW;
+END $$;</code></pre>
+<p><strong>Finalidad:</strong> garantizar que el producto que representa al combo sea de tipo <code>paquete</code> y que sus componentes no sean otros paquetes. Esto evita combos anidados y simplifica el cálculo de recetas e inventario.</p>
+<p>La función consulta el tipo del combo y el tipo del producto hijo. Si no existen, genera una excepción. Si el combo no es de tipo paquete, lo rechaza. Si el producto hijo también es paquete, lo rechaza. Si todas las reglas se cumplen, devuelve <code>NEW</code>.</p>
+<pre><code>CREATE TRIGGER trg_validar_combo
+BEFORE INSERT OR UPDATE ON componente_combo
+FOR EACH ROW
+EXECUTE FUNCTION fn_validar_combo();</code></pre>
+<p>Activa la validación antes de insertar o actualizar componentes en la tabla <code>componente_combo</code>.</p>
+</section>
+
+<section class="section" id="observaciones">
+<h2>10. Observaciones importantes sobre el código</h2>
+<div class="callout danger">
+<strong>1. Hay un posible error de compilación en fn_auditar.</strong>
+<p>El ciclo utiliza la variable <code>i</code>:</p>
+<pre><code>FOR i IN 1 .. TG_NARGS - 1 LOOP</code></pre>
+<p>Pero en el fragmento compartido no aparece declarada. En PL/pgSQL debe declararse una variable de ciclo si no se utiliza la forma de variable propia de un FOR entero que la declara automáticamente. Para este FOR de rango, PostgreSQL declara automáticamente la variable de ciclo entera, por lo que no es necesario agregarla al DECLARE. La forma mostrada es válida en PL/pgSQL.</p>
+</div>
+<div class="callout warning">
+<strong>2. Los argumentos de fn_auditar empiezan en cero.</strong>
+<p>El código utiliza <code>TG_ARGV[0]</code> como nombre de la columna llave y recorre desde 1 hasta <code>TG_NARGS - 1</code> para las columnas auditadas. Así coincide con los argumentos de los tres triggers de auditoría.</p>
+</div>
+<div class="callout warning">
+<strong>3. El orden de ejecución importa.</strong>
+<p>El bloque de demostración llama a <code>pr_facturar_venta</code>, <code>pr_preparar_comanda</code> y <code>fn_total_venta</code>. Esos objetos deben estar creados antes de ejecutar la demostración. También deben existir las tablas y los datos relacionados.</p>
+</div>
+<div class="callout warning">
+<strong>4. La selección de la última venta no identifica necesariamente “la venta de esta prueba”.</strong>
+<p><code>ORDER BY id_venta DESC LIMIT 1</code> obtiene la venta con el ID más alto. Si otra sesión inserta una venta entre los bloques, podría seleccionarse otra. En un entorno real conviene conservar el ID generado y pasarlo explícitamente.</p>
+</div>
+<div class="callout warning">
+<strong>5. La función de facturación no valida explícitamente que los medios de pago sumen el total.</strong>
+<p>El código calcula <code>v_total</code>, pero no compara de forma explícita <code>p_efectivo + p_tarjeta + p_transferencia</code> con ese total. Si esa regla es necesaria para el negocio, conviene añadir una validación, además de validar importes negativos y descuentos permitidos.</p>
+</div>
+<div class="callout warning">
+<strong>6. Cuidado con el UPDATE del precio en la demostración.</strong>
+<p>El trigger de auditoría se dispara si se ejecuta un UPDATE que incluye <code>precio_venta</code> o <code>activo</code>. Si el precio ya era 5000, la función compara OLD y NEW y no inserta una fila de auditoría porque no hubo un cambio real de valor.</p>
+</div>
+<div class="callout warning">
+<strong>7. Los errores de SQLSTATE tienen significado.</strong>
+<p><code>foreign_key_violation</code>, <code>check_violation</code> y <code>restrict_violation</code> identifican categorías de error. Asignarlos permite que aplicaciones o clientes SQL distingan tipos de fallos, en vez de depender solo del texto del mensaje.</p>
+</div>
+<div class="callout">
+<strong>8. Un trigger no sustituye todas las restricciones.</strong>
+<p>Las claves primarias, foráneas, CHECK y UNIQUE siguen siendo importantes. Los triggers se usan aquí para reglas que necesitan comparar OLD con NEW, consultar otras tablas o ejecutar auditoría automática.</p>
+</div>
+</section>
+
+<section class="section" id="resumen">
+<h2>11. Resumen para explicar en una exposición</h2>
+<table><tr><th>Parte</th><th>Qué demuestra</th><th>Concepto clave</th></tr>
+<tr><td>Demo 1</td><td>Rechaza facturar una venta inexistente.</td><td>Validación y RAISE EXCEPTION.</td></tr>
+<tr><td>Demo 2</td><td>Crea venta y comanda, agrega productos y descuenta ingredientes.</td><td>DO, variables, INSERT, RETURNING, procedimiento.</td></tr>
+<tr><td>Demo 3</td><td>Modifica el stock y luego restaura el valor.</td><td>BEGIN y ROLLBACK.</td></tr>
+<tr><td>Demo 4</td><td>Factura y evita que se borre la factura.</td><td>SAVEPOINT, trigger BEFORE y ROLLBACK TO.</td></tr>
+<tr><td>Demo 5</td><td>Registra automáticamente el cambio de precio.</td><td>Trigger AFTER y auditoría.</td></tr>
+<tr><td>Demo 6</td><td>Limita lo que puede consultar un analista.</td><td>Roles, GRANT, vistas y RLS.</td></tr>
+<tr><td>Archivo 003</td><td>Centraliza cálculos y operaciones del restaurante.</td><td>Funciones, procedimientos y vistas.</td></tr>
+<tr><td>Archivo 004</td><td>Aplica reglas automáticas ante cambios en tablas.</td><td>Triggers y validaciones.</td></tr></table>
+<h3>Una explicación breve de todo el proyecto</h3>
+<p>“Este código implementa la lógica de negocio de un sistema de restaurante en PostgreSQL. Las funciones calculan totales, costos y movimientos de inventario; los procedimientos ofrecen operaciones como preparar comandas y facturar ventas. Las transacciones permiten confirmar o deshacer operaciones para mantener la integridad de los datos. Los triggers automatizan auditorías y validaciones, por ejemplo impedir el borrado de facturas o evitar que se agreguen productos inactivos. Finalmente, los roles y permisos limitan el acceso a la información según la responsabilidad de cada usuario.”</p>
+</section>
+</main>
+<footer>Material de estudio basado en el SQL proporcionado. Los nombres de tablas, columnas, estados e identificadores se explican según el fragmento compartido; su validez final depende del esquema completo de la base de datos.</footer>
+</body>
+</html>

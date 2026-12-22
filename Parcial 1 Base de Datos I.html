@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<!-- saved from url=(0096)file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t2 -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Parcial 1 Base de Datos I</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link href="./Parcial 1 Base de Datos I_files/css2" rel="stylesheet">
+<style>
+/* Layout: una columna de lectura, barra de temas fija arriba, cada ejercicio con su respuesta plegada. */
+:root{
+  --bg:#f1f5f3; --surface:#ffffff; --ink:#13201c; --muted:#53655e; --line:#d3ded9;
+  --accent:#0f6b57; --accent-ink:#ffffff; --accent-soft:#dcefe9;
+  --warn:#9a5b00; --warn-soft:#fbefd9;
+  --code-bg:#0f1b18; --code-ink:#d9ece6;
+  --f-head:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  --f-body:'Inter','Segoe UI',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1513; --surface:#141f1c; --ink:#e4eeea; --muted:#93a8a0; --line:#27373291;
+    --accent:#4fc3a1; --accent-ink:#06201a; --accent-soft:#1a3a32;
+    --warn:#f0b35a; --warn-soft:#3a2c12;
+    --code-bg:#09110f; --code-ink:#cfe6de;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1513; --surface:#141f1c; --ink:#e4eeea; --muted:#93a8a0; --line:#27373291;
+  --accent:#4fc3a1; --accent-ink:#06201a; --accent-soft:#1a3a32;
+  --warn:#f0b35a; --warn-soft:#3a2c12;
+  --code-bg:#09110f; --code-ink:#cfe6de;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-block:0 4rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.wrap{max-width:820px;margin:0 auto;min-width:0}
+header.top{padding:2.2rem 0 1.2rem}
+.kicker{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 .5rem}
+h1{font-family:var(--f-head);font-size:clamp(1.9rem,6vw,2.7rem);line-height:1.1;margin:0 0 .7rem;text-wrap:balance}
+h2{font-family:var(--f-head);font-size:1.6rem;line-height:1.2;margin:0 0 .3rem;text-wrap:balance}
+h3{font-family:var(--f-head);font-size:1.05rem;margin:1.6rem 0 .6rem;letter-spacing:.01em}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+p{margin:.5rem 0}
+nav.tabs{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);
+  border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  padding:.5rem max(16px,env(safe-area-inset-left,0px));
+}
+nav.tabs .row{display:flex;gap:.4rem;overflow-x:auto;max-width:820px;margin:0 auto;scrollbar-width:thin}
+nav.tabs a{flex:none;text-decoration:none;color:var(--ink);font-size:.86rem;font-weight:500;padding:.35rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+nav.tabs a:hover,nav.tabs a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+section.tema{padding-top:2.6rem}
+.tema-head{display:flex;align-items:baseline;gap:.7rem;border-bottom:2px solid var(--ink);padding-bottom:.5rem;margin-bottom:1rem}
+.tema-head .tag{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+.box.note{background:var(--warn-soft);border-color:transparent}
+.box.note strong.t{color:var(--warn)}
+ul.tight{margin:.4rem 0;padding-left:1.2rem}
+ul.tight li{margin:.3rem 0}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--accent-soft);padding:.08em .35em;border-radius:4px}
+pre{
+  font-family:var(--f-mono);font-size:.82rem;line-height:1.5;background:var(--code-bg);color:var(--code-ink);
+  padding:.85rem 1rem;border-radius:8px;overflow-x:auto;margin:.7rem 0;max-width:100%;
+}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.codebox{position:relative}
+.codebox .copy{position:absolute;top:.5rem;right:.5rem}
+button,summary{font-family:var(--f-body)}
+button.copy,button.ghost{
+  font-size:.78rem;font-weight:500;padding:.3rem .65rem;border-radius:6px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer;
+}
+button.copy:hover,button.ghost:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tablewrap{overflow-x:auto;max-width:100%;margin:.7rem 0}
+table{border-collapse:collapse;font-size:.88rem;min-width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:.4rem .65rem;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:600;white-space:nowrap}
+td.mono,th.mono{font-family:var(--f-mono);font-size:.82rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.grid2>*{min-width:0}
+.ej{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:.8rem 0;overflow:hidden}
+.ej .q{display:flex;gap:.8rem;padding:.9rem 1rem .7rem}
+.ej .q>div{min-width:0}
+.ej .n{flex:none;font-family:var(--f-mono);font-size:.78rem;font-weight:500;color:var(--accent-ink);background:var(--accent);border-radius:6px;padding:.15rem .45rem;height:fit-content;white-space:nowrap}
+.ej .q p{margin:0}
+.ej .q p+p{margin-top:.4rem}
+.ej details{border-top:1px solid var(--line)}
+.ej summary{cursor:pointer;padding:.6rem 1rem;font-size:.86rem;font-weight:600;color:var(--accent);list-style:none;display:flex;align-items:center;gap:.5rem}
+.ej summary::-webkit-details-marker{display:none}
+.ej summary::before{content:"▸";font-size:.8rem;transition:transform .15s}
+.ej details[open] summary::before{transform:rotate(90deg)}
+.ej details[open] summary{border-bottom:1px dashed var(--line)}
+.ej .a{padding:.2rem 1rem 1rem;background:var(--bg)}
+.ej .a p{margin:.5rem 0}
+.ej .a ul{margin:.4rem 0;padding-left:1.2rem}
+.ej .a li{margin:.25rem 0}
+.plan label{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer}
+.plan input{margin-top:.35rem;width:1.05rem;height:1.05rem;accent-color:var(--accent)}
+.plan td.min{white-space:nowrap;font-family:var(--f-mono);font-size:.82rem}
+.progress{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);margin:.5rem 0 0}
+.toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0 0}
+.split{display:flex;gap:.6rem;flex-wrap:wrap}
+.sep{margin-top:3.5rem;padding-top:2rem;border-top:3px double var(--ink)}
+.small{font-size:.86rem;color:var(--muted)}
+.ok{color:var(--accent);font-weight:600}
+.bad{color:var(--warn);font-weight:600}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}.ej summary::before{transition:none}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <p class="kicker">Base de Datos I · Parcial 1 · PostgreSQL</p>
+  <h1>Guía de estudio para 3 horas</h1>
+  <p class="lead">Repaso corto de cada tema, los 21 ejercicios de tu guía resueltos y un taller nuevo para practicar sin mirar. Cada respuesta está plegada: primero intenta, después abre.</p>
+  <div class="toolbar">
+    <button class="ghost" id="toggleAll" type="button">Abrir todas las respuestas</button>
+    <span class="small">El avance del plan se guarda en este navegador.</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Temas"><div class="row">
+  <a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#plan">Plan</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t1">1 JOINs</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t2">2 Dependencias</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t3">3 Normalización</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t4">4 Procedimientos</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t5">5 Transacciones</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t6">6 Aislamiento</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t7">7 Disparadores</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#taller">Taller nuevo</a><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#final">Repaso final</a>
+</div></nav>
+
+<!-- PLAN -->
+<section class="tema" id="plan">
+  <div class="tema-head"><h2>Plan de 3 horas</h2></div>
+  <div class="box">
+    <p><strong>Técnica: recuperación activa.</strong> Lees el repaso de un tema (5 minutos como máximo), tapas la respuesta, resuelves el ejercicio, abres y comparas. Lo que fallas lo anotas y lo repites al final del bloque. Todo lo que sea código se corre en PostgreSQL, porque escribir y ver el resultado fija mucho más que releer.</p>
+    <ul class="tight">
+      <li>Antes de empezar: ejecuta el script de la biblioteca (está al final de esta página) en una base vacía.</li>
+      <li>Para transacciones y aislamiento abre <strong>dos ventanas</strong> de psql o dos pestañas de consulta en pgAdmin. Cada una es una sesión distinta.</li>
+      <li>Mañana: haz el <a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#taller">taller nuevo</a> sin mirar el repaso y revisa solo lo que falles.</li>
+    </ul>
+  </div>
+  <div class="tablewrap plan">
+    <table>
+      <thead><tr><th>Hecho</th><th>Bloque</th><th>Tiempo</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td><label><input type="checkbox" id="p0" aria-label="Preparación hecha"></label></td><td>Preparación</td><td class="min">5 min</td><td>Crear la base y probar un SELECT</td></tr>
+        <tr><td><label><input type="checkbox" id="p1" aria-label="JOINs hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t1">1 · JOINs</a></td><td class="min">25 min</td><td>Ejercicios 1 a 3, corridos en PostgreSQL</td></tr>
+        <tr><td><label><input type="checkbox" id="p2" aria-label="Dependencias hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t2">2 · Dependencias</a></td><td class="min">25 min</td><td>Cierres y claves a mano, ejercicios 4 a 6</td></tr>
+        <tr><td><label><input type="checkbox" id="p3" aria-label="Normalización hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t3">3 · Normalización</a></td><td class="min">30 min</td><td>Ejercicios 7 a 9. Es lo que más se pregunta.</td></tr>
+        <tr><td><label><input type="checkbox" id="p4" aria-label="Procedimientos hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t4">4 · Procedimientos</a></td><td class="min">20 min</td><td>Ejercicios 10 a 12. Crea la función y llámala con un libro que no existe.</td></tr>
+        <tr><td><label><input type="checkbox" id="p5" aria-label="Transacciones hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t5">5 · Transacciones</a></td><td class="min">25 min</td><td>Ejercicios 13 a 15, corriendo cada caso</td></tr>
+        <tr><td><label><input type="checkbox" id="p6" aria-label="Aislamiento hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t6">6 · Aislamiento</a></td><td class="min">30 min</td><td>Ejercicios 16 a 18 con dos ventanas</td></tr>
+        <tr><td><label><input type="checkbox" id="p7" aria-label="Disparadores hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#t7">7 · Disparadores</a></td><td class="min">15 min</td><td>Ejercicios 19 a 21</td></tr>
+        <tr><td><label><input type="checkbox" id="p8" aria-label="Repaso final hecho"></label></td><td><a href="file:///C:/Users/Trabajo/Downloads/Base%20de%20datos/Parcial%201%20Base%20de%20Datos%20I.html#final">Repaso final</a></td><td class="min">5 min</td><td>Lee las trampas una vez</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="progress" id="progress">2 de 9 bloques hechos</p>
+</section>
+
+<!-- TEMA 1 -->
+<section class="tema" id="t1">
+  <div class="tema-head"><span class="tag">TEMA 1</span><h2>JOINs</h2></div>
+  <div class="box">
+    <ul class="tight">
+      <li><code>A JOIN B ON condición</code> empareja las filas que cumplen la condición, casi siempre clave foránea = clave primaria.</li>
+      <li>Sin condición sale el producto cartesiano: <code>FROM socio, prestamo</code> da 4 × 5 = 20 filas, y 15 no existen. Siempre escribe <code>JOIN … ON</code>.</li>
+      <li><code>USING (col)</code> sirve si la columna se llama igual en ambas y la deja una sola vez. <code>NATURAL JOIN</code> reúne por todas las columnas que se llamen igual, sin decirte cuáles. Evítalo.</li>
+      <li><strong>Autorreunión:</strong> la misma tabla dos veces con dos alias (<code>socio s</code>, <code>socio q</code>).</li>
+      <li><code>LEFT JOIN</code> conserva todas las filas de la izquierda; las sin pareja salen con NULL a la derecha. <code>RIGHT</code> conserva la derecha y <code>FULL</code> ambas.</li>
+      <li><strong>Los que no tienen ninguno:</strong> <code>LEFT JOIN</code> desde la tabla de la que quieres todos y <code>WHERE</code> una columna de la otra <code>IS NULL</code>.</li>
+      <li>Una reunión repite cada fila tantas veces como parejas tenga. <code>autor JOIN libro</code> da 6 filas y son 4 autores. Para contar usa <code>count(DISTINCT …)</code>.</li>
+    </ul>
+  </div>
+  <h3>La trampa del ON contra el WHERE</h3>
+  <div class="grid2">
+    <div>
+<pre><code>-- condición en el WHERE
+SELECT s.nombre, p.id_libro
+FROM socio s LEFT JOIN prestamo p
+  ON p.id_socio = s.id_socio
+WHERE NOT p.devuelto;
+-- 4 filas, Daniel desaparece</code></pre>
+    </div>
+    <div>
+<pre><code>-- condición en el ON
+SELECT s.nombre, p.id_libro
+FROM socio s LEFT JOIN prestamo p
+  ON p.id_socio = s.id_socio
+ AND NOT p.devuelto;
+-- 5 filas, Daniel sale con NULL</code></pre>
+    </div>
+  </div>
+  <p>Daniel sale de la externa con <code>devuelto</code> nulo. <code>NOT NULL</code> no da verdadero, así que el WHERE lo elimina y la externa vuelve a ser interna sin avisar. En el ON la condición solo decide con qué se empareja cada socio.</p>
+
+  <article class="ej"><div class="q"><span class="n">1</span><div><p>¿Cuántas filas devuelve <code>socio JOIN prestamo</code> por <code>id_socio</code>? ¿Y con <code>LEFT JOIN</code>? ¿Cuál es la fila de diferencia?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>JOIN: 5 filas</strong> (Andrea 2, Bruno 2, Camila 1; cada préstamo tiene socio). <strong>LEFT JOIN: 6 filas.</strong></p>
+    <p>La diferencia es <strong>Daniel</strong>, que no tiene préstamos y sale con <code>id_prestamo</code>, <code>id_libro</code>, <code>fecha</code> y <code>devuelto</code> en NULL.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">2</span><div><p>Escribe la consulta que devuelve los libros que nunca se han prestado.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>SELECT l.id_libro, l.titulo
+FROM libro l LEFT JOIN prestamo p ON p.id_libro = l.id_libro
+WHERE p.id_prestamo IS NULL;</code></pre>
+    <p>Devuelve <em>Pedro Páramo</em> (15). Se parte de <code>libro</code> porque son los libros de los que se quieren todos, y se filtra por la clave primaria de <code>prestamo</code>, que solo es NULL cuando no hubo pareja.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">3</span><div><p>Escribe la lista de socios con el nombre de quien los presentó, en la que también aparezca quien no tiene a nadie.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>SELECT s.nombre, q.nombre AS presentado_por
+FROM socio s LEFT JOIN socio q ON q.id_socio = s.presentado_por;</code></pre>
+    <p>Autorreunión con dos alias. <code>s</code> es el socio y <code>q</code> es quien lo presentó. Es LEFT para que Andrea (sin presentador) salga con NULL. Bruno y Camila salen con Andrea, y Daniel con Bruno.</p>
+  </div></details></article>
+</section>
+
+<!-- TEMA 2 -->
+<section class="tema" id="t2">
+  <div class="tema-head"><span class="tag">TEMA 2</span><h2>Dependencias funcionales</h2></div>
+  <div class="box">
+    <ul class="tight">
+      <li><code>X → Y</code>: a cada X le corresponde un solo Y. Es una <strong>regla del negocio</strong>: se pregunta. Los datos pueden desmentirla pero nunca probarla.</li>
+      <li>La derecha se parte (<code>X → A,B</code> son <code>X → A</code> y <code>X → B</code>). La izquierda no. A la izquierda se puede agregar, nunca quitar.</li>
+      <li><strong>Armstrong:</strong> reflexividad (si Y está dentro de X, X → Y), aumento (X → Y da XZ → YZ), transitividad (X → Y y Y → Z dan X → Z).</li>
+      <li><strong>Cierre X<sup>+</sup>:</strong> empiezas con X, recorres las reglas y agregas el lado derecho de toda regla cuyo lado izquierdo ya tienes. Repites hasta que una vuelta no agregue nada.</li>
+      <li><strong>Superclave:</strong> X<sup>+</sup> llega a todas las columnas. <strong>Clave candidata:</strong> superclave a la que no le sobra nada. <strong>Primo:</strong> atributo que está en alguna clave candidata.</li>
+    </ul>
+  </div>
+  <h3>Cómo hallar las claves, en 4 pasos</h3>
+  <div class="box">
+    <ol class="tight">
+      <li>Lo que <strong>nunca</strong> está a la derecha de una regla va en toda clave.</li>
+      <li>Lo que <strong>solo</strong> está a la derecha no va en ninguna.</li>
+      <li>Si el cierre de lo del paso 1 llega a todo, es la única clave.</li>
+      <li>Si no, agrégale de uno en uno los atributos que están a ambos lados.</li>
+    </ol>
+  </div>
+  <p class="small">Contexto de los ejercicios 4 a 8: <code>valoracion(id_socio, nombre_socio, id_libro, titulo, id_autor, nombre_autor, puntos)</code> con g1: id_socio → nombre_socio · g2: id_libro → titulo, id_autor · g3: id_autor → nombre_autor · g4: id_socio, id_libro → puntos.</p>
+
+  <article class="ej"><div class="q"><span class="n">4</span><div><p>Calcula <code>{id_libro}<sup>+</sup></code>. ¿Se deduce <code>id_libro → nombre_autor</code>? ¿Con qué axioma?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li>Empiezo con <code>{id_libro}</code>.</li>
+      <li>g2 da <code>titulo, id_autor</code>. Ahora tengo <code>id_autor</code>, así que g3 da <code>nombre_autor</code>.</li>
+      <li>g1 y g4 piden <code>id_socio</code>, que no está. Otra vuelta no agrega nada.</li>
+    </ul>
+    <p><strong>{id_libro}<sup>+</sup> = {id_libro, titulo, id_autor, nombre_autor}</strong>.</p>
+    <p><span class="ok">Sí se deduce</span> <code>id_libro → nombre_autor</code>, por <strong>transitividad</strong>: <code>id_libro → id_autor</code> y <code>id_autor → nombre_autor</code>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">5</span><div><p>Halla las claves candidatas con los cuatro pasos y di qué atributos son primos.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>Paso 1:</strong> <code>id_socio</code> e <code>id_libro</code> nunca están a la derecha, así que van en toda clave.</li>
+      <li><strong>Paso 2:</strong> <code>nombre_socio, titulo, nombre_autor, puntos</code> solo están a la derecha, no van en ninguna.</li>
+      <li><strong>Paso 3:</strong> <code>{id_socio, id_libro}<sup>+</sup></code>: g1 agrega nombre_socio, g2 agrega titulo e id_autor, g3 agrega nombre_autor, g4 agrega puntos. Son las 7 columnas.</li>
+    </ul>
+    <p><strong>Única clave candidata: <code>{id_socio, id_libro}</code>. Primos: <code>id_socio</code> e <code>id_libro</code></strong>. Los otros cinco son no primos.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">6</span><div><p>En la biblioteca no hay dos libros con el mismo título. ¿Puedes concluir <code>titulo → id_libro</code>?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong class="bad">No.</strong> Que hoy no haya títulos repetidos es una observación de los datos, no una regla. Hay que preguntar al negocio si dos libros (dos ediciones, por ejemplo) pueden llamarse igual. Además <code>titulo → id_libro</code> no se deduce de g1 a g4.</p>
+    <p>Si el negocio la declara como regla, entonces sí valdría, y <code>{id_socio, titulo}</code> sería otra clave candidata.</p>
+  </div></details></article>
+</section>
+
+<!-- TEMA 3 -->
+<section class="tema" id="t3">
+  <div class="tema-head"><span class="tag">TEMA 3</span><h2>Normalización</h2></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Forma</th><th>Exige</th><th>Si falla</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1FN</strong></td><td>Un valor por celda</td><td>La lista pasa a otra tabla, un valor por fila</td></tr>
+      <tr><td><strong>2FN</strong></td><td>1FN, y ningún no primo depende de <em>parte</em> de una clave</td><td>Lo que depende de la parte se va con ella a su tabla</td></tr>
+      <tr><td><strong>3FN</strong></td><td>2FN, y en cada regla <code>X → A</code>, X es superclave <strong>o</strong> A es primo</td><td>Se corta la cadena por el eslabón del medio, que se lleva lo que determina</td></tr>
+      <tr><td><strong>BCNF</strong></td><td>Todo determinante es superclave (sin el «o A es primo»)</td><td>El determinante se lleva lo que determina a su tabla</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box">
+    <ul class="tight">
+      <li>«De la clave, de toda la clave y de nada más que la clave»: «de toda» es la 2FN, «de nada más» es la 3FN.</li>
+      <li>La 2FN y la 3FN solo miran a los <strong>no primos</strong>. Toda tabla en BCNF está en 3FN, al revés no.</li>
+      <li><strong>Sin pérdida:</strong> lo que comparten las dos partes determina por completo a una de ellas. Con pérdida no faltan filas: <strong>sobran</strong> filas falsas al reunir.</li>
+      <li><strong>Conservar reglas:</strong> cada regla cabe en alguna tabla o se deduce de las que caben. La 3FN siempre lo logra. La BCNF no siempre.</li>
+    </ul>
+  </div>
+
+  <article class="ej"><div class="q"><span class="n">7</span><div><p>Lleva <code>valoracion</code> (ejercicio 4) a 2FN y después a 3FN. Di qué tablas quedan y la clave de cada una.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>A 2FN.</strong> La clave es <code>{id_socio, id_libro}</code>. Dependen de una parte: <code>nombre_socio</code> (de id_socio) y <code>titulo, id_autor, nombre_autor</code> (de id_libro). Se llevan con su parte:</p>
+    <ul>
+      <li><code>socio(id_socio, nombre_socio)</code> · clave <code>id_socio</code></li>
+      <li><code>libro(id_libro, titulo, id_autor, nombre_autor)</code> · clave <code>id_libro</code></li>
+      <li><code>valoracion(id_socio, id_libro, puntos)</code> · clave <code>{id_socio, id_libro}</code></li>
+    </ul>
+    <p><strong>A 3FN.</strong> En <code>libro</code>, <code>id_autor → nombre_autor</code> falla: <code>id_autor</code> no es superclave y <code>nombre_autor</code> no es primo. Se corta por el eslabón del medio. Quedan <strong>4 tablas</strong>:</p>
+    <ul>
+      <li><code>socio(id_socio, nombre_socio)</code> · <code>id_socio</code></li>
+      <li><code>autor(id_autor, nombre_autor)</code> · <code>id_autor</code></li>
+      <li><code>libro(id_libro, titulo, id_autor)</code> · <code>id_libro</code></li>
+      <li><code>valoracion(id_socio, id_libro, puntos)</code> · <code>{id_socio, id_libro}</code></li>
+    </ul>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">8</span><div><p>¿Las tablas que te quedaron en el ejercicio 7 están en BCNF? Justifícalo con sus determinantes.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><span class="ok">Sí, las cuatro.</span> En cada una el único determinante es su clave: <code>id_socio</code> en socio, <code>id_autor</code> en autor, <code>id_libro</code> en libro y <code>{id_socio, id_libro}</code> en valoracion. Todos son superclave de su tabla.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">9</span><div><p><code>club(id_socio, genero, moderador)</code>: cada socio tiene un solo moderador en cada género, y cada moderador lleva un solo género. Escribe las dos reglas, halla las claves, di si está en 3FN y en BCNF, y pártela. ¿Qué regla se pierde?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>Reglas:</strong> c1: <code>id_socio, genero → moderador</code> · c2: <code>moderador → genero</code>.</li>
+      <li><strong>Claves:</strong> <code>id_socio</code> nunca está a la derecha pero solo no basta. <code>{id_socio, genero}<sup>+</sup></code> llega a todo por c1. <code>{id_socio, moderador}<sup>+</sup></code> llega a todo por c2. Dos claves, y las tres columnas son primas.</li>
+      <li><strong>3FN: sí.</strong> En c2, <code>moderador</code> no es superclave, pero <code>genero</code> es primo.</li>
+      <li><strong>BCNF: no.</strong> <code>moderador</code> es determinante y no es superclave.</li>
+      <li><strong>Partición:</strong> <code>moderador_genero(moderador, genero)</code> y <code>socio_moderador(id_socio, moderador)</code>. Es sin pérdida porque lo común, <code>moderador</code>, determina por completo a <code>genero</code>.</li>
+      <li><strong>Regla perdida: c1.</strong> Ya no cabe en ninguna tabla ni se deduce de c2.</li>
+    </ul>
+  </div></details></article>
+</section>
+
+<!-- TEMA 4 -->
+<section class="tema" id="t4">
+  <div class="tema-head"><span class="tag">TEMA 4</span><h2>Funciones y procedimientos</h2></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>Función</th><th>Procedimiento</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Se crea con</strong></td><td><code>CREATE FUNCTION</code></td><td><code>CREATE PROCEDURE</code></td></tr>
+      <tr><td><strong>Se usa</strong></td><td>Dentro de una consulta (<code>SELECT f(x)</code>)</td><td>Como orden: <code>CALL p(x)</code></td></tr>
+      <tr><td><strong>COMMIT / ROLLBACK</strong></td><td>No puede</td><td>Sí, solo si el CALL va <em>suelto</em> (no dentro de BEGIN ni de una función)</td></tr>
+      <tr><td><strong>Devuelve</strong></td><td><code>RETURNS tipo</code> y <code>RETURN valor</code> (o <code>void</code>)</td><td>Nada</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box">
+    <ul class="tight">
+      <li>El cuerpo va entre <code>$$</code> con <code>LANGUAGE plpgsql</code>. Variables en <code>DECLARE</code>. <code>BEGIN … END</code> encierra el código y <strong>aquí no abre ni cierra una transacción</strong>.</li>
+      <li><code>SELECT … INTO var</code> trae un valor. Si no hay fila, la variable queda NULL <strong>sin error</strong>. Pregunta <code>IF NOT FOUND</code>.</li>
+      <li><code>RAISE NOTICE</code> avisa y sigue. <code>RAISE EXCEPTION</code> detiene y aborta la transacción. Cada <code>%</code> se cambia por el argumento siguiente. <code>USING HINT</code> agrega pista.</li>
+      <li>Si no te interesa el resultado de una consulta, usa <code>PERFORM</code>. Un <code>SELECT</code> suelto deja crear la función y falla al llamarla con <em>query has no destination for result data</em>.</li>
+      <li>No pongas a un parámetro el nombre de una columna (<code>id_socio</code>): la consulta de adentro queda ambigua.</li>
+    </ul>
+  </div>
+
+  <article class="ej"><div class="q"><span class="n">10</span><div><p>Escribe una función <code>anio_de(p int)</code> que devuelva el año de un libro y que falle con un mensaje claro si el libro no existe.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>CREATE FUNCTION anio_de(p int) RETURNS int AS $$
+DECLARE a int;
+BEGIN
+  SELECT anio INTO a FROM libro WHERE id_libro = p;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'no hay ningún libro con el número %', p
+    USING HINT = 'los que hay son del 10 al 15';
+  END IF;
+  RETURN a;
+END; $$ LANGUAGE plpgsql;
+
+SELECT anio_de(12);  -- 1944
+SELECT anio_de(99);  -- ERROR con el mensaje y la pista</code></pre>
+    <p>Las tres piezas: <code>SELECT INTO</code>, <code>IF NOT FOUND</code> y <code>RAISE EXCEPTION</code> con <code>%</code>. El parámetro se llama <code>p</code> para no chocar con ninguna columna.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">11</span><div><p>El procedimiento <code>alta(n)</code> da de alta al socio n y hace <code>COMMIT</code>. ¿Qué pasa con <code>CALL alta(40);</code> suelto, con <code>BEGIN; CALL alta(41);</code> y llamándolo desde una función con el 42? ¿Cuáles de los tres socios quedan?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><code>CALL alta(40);</code> suelto: el COMMIT interno está permitido. <span class="ok">El 40 queda.</span></li>
+      <li><code>BEGIN; CALL alta(41);</code>: el COMMIT interno no es válido dentro de un bloque (<em>invalid transaction termination</em>). El CALL falla, la transacción queda abortada. <span class="bad">El 41 no queda.</span></li>
+      <li>Desde una función con el 42: mismo error. <span class="bad">El 42 no queda.</span></li>
+    </ul>
+    <p><strong>Solo queda el 40.</strong></p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">12</span><div><p>¿Función o procedimiento? (a) Cuántos libros sin devolver tiene un socio, para usarlo en un SELECT. (b) Cargar cien mil socios confirmando cada mil. (c) El código que ejecuta un disparador.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>(a) Función.</strong> Devuelve un valor y se usa dentro de una consulta.</li>
+      <li><strong>(b) Procedimiento.</strong> Necesita <code>COMMIT</code> cada mil, y solo un procedimiento llamado con CALL suelto puede.</li>
+      <li><strong>(c) Función</strong> que devuelve <code>trigger</code> y no recibe parámetros. Un disparador solo ejecuta funciones.</li>
+    </ul>
+  </div></details></article>
+</section>
+
+<!-- TEMA 5 -->
+<section class="tema" id="t5">
+  <div class="tema-head"><span class="tag">TEMA 5</span><h2>Transacciones</h2></div>
+  <div class="box note">
+    <p><strong class="t">BEGIN, END y COMMIT, sin confusión.</strong> En SQL, <code>BEGIN;</code> abre una transacción y <code>COMMIT;</code> la confirma. <code>BEGIN … END</code> dentro de una función plpgsql solo delimita código y no tiene nada que ver con transacciones.</p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Orden</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td><code>BEGIN;</code></td><td>Abre la transacción. Lo que sigue es una unidad. Nadie más ve tus cambios hasta el COMMIT.</td></tr>
+      <tr><td><code>COMMIT;</code></td><td>Confirma todo: queda permanente y visible.</td></tr>
+      <tr><td><code>ROLLBACK;</code></td><td>Deshace todo lo hecho desde el BEGIN.</td></tr>
+      <tr><td><code>SAVEPOINT m;</code></td><td>Pone una marca dentro de la transacción.</td></tr>
+      <tr><td><code>ROLLBACK TO SAVEPOINT m;</code></td><td>Deshace solo lo posterior a la marca. Si estaba abortada, la deja viva. No confirma nada.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box">
+    <ul class="tight">
+      <li><strong>Sin BEGIN hay autoconfirmación:</strong> cada sentencia es su propia transacción y se confirma sola si no da error.</li>
+      <li><strong>Error dentro de un BEGIN:</strong> la transacción queda abortada. Rechaza todo lo que venga, aunque sea correcto, y el <code>COMMIT</code> contesta <code>ROLLBACK</code>. No queda nada, ni lo que había entrado bien.</li>
+      <li><strong>ACID:</strong> Atomicidad (todo o nada), Consistencia (de un estado válido a otro válido), Aislamiento (cada transacción como si estuviera sola), Durabilidad (lo confirmado no se pierde). A, I y D las cumple el gestor. La C la cumple el programa, ayudado por las restricciones y disparadores del esquema.</li>
+    </ul>
+  </div>
+  <p class="small">Las sentencias de los ejercicios 13 y 14, sobre la biblioteca recién creada (el libro 99 no existe):</p>
+<pre><code>UPDATE prestamo SET devuelto = true WHERE id_prestamo = 4;
+INSERT INTO prestamo VALUES (6, 3, 99, '2026-03-02', false);  -- falla: libro 99 no existe
+INSERT INTO prestamo VALUES (7, 3, 15, '2026-03-02', false);  -- correcta</code></pre>
+
+  <article class="ej"><div class="q"><span class="n">13</span><div><p>Sin <code>BEGIN</code> ni <code>COMMIT</code>: solo las tres sentencias, una detrás de otra. ¿Qué contesta cada una? ¿Qué préstamos tiene Camila al final y cuáles están devueltos?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Cada sentencia es su propia transacción:</p>
+    <ul>
+      <li><code>UPDATE</code> → <code>UPDATE 1</code>, y se confirma sola.</li>
+      <li>Primer <code>INSERT</code> → <strong>ERROR</strong> de clave foránea (libro 99). Solo esa sentencia se pierde.</li>
+      <li>Segundo <code>INSERT</code> → <code>INSERT 0 1</code>, y se confirma.</li>
+    </ul>
+    <p><strong>Camila tiene los préstamos 4 y 7.</strong> El 4 está devuelto (<code>t</code>) y el 7 no (<code>f</code>).</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">14</span><div><p>Con una marca, en este orden: <code>BEGIN</code>, el <code>UPDATE</code>, <code>SAVEPOINT antes_del_error</code>, el primer <code>INSERT</code>, <code>ROLLBACK TO SAVEPOINT antes_del_error</code> y <code>COMMIT</code>; el segundo <code>INSERT</code> no se manda. ¿Qué contesta el COMMIT? ¿Qué préstamos tiene Camila al final?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><code>BEGIN</code> y el <code>UPDATE</code> entran bien.</li>
+      <li>El primer <code>INSERT</code> falla y la transacción queda abortada.</li>
+      <li><code>ROLLBACK TO SAVEPOINT</code> deshace solo lo posterior a la marca y deja la transacción viva otra vez. El <code>UPDATE</code>, anterior a la marca, se conserva.</li>
+      <li><strong><code>COMMIT</code> contesta <code>COMMIT</code></strong> (no ROLLBACK, porque la transacción estaba viva).</li>
+    </ul>
+    <p><strong>Camila queda solo con el préstamo 4, devuelto.</strong> No hay préstamos nuevos porque el segundo INSERT no se mandó.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">15</span><div><p>¿Qué letra de ACID es? (a) La devolución y los préstamos nuevos de Camila quedan todos o ninguno. (b) Un préstamo confirmado sigue ahí después de un corte de luz. (c) Ningún préstamo apunta a un libro que no existe. (d) Mientras A registra la devolución, B no ve los cambios a medias. En la (c), ¿quién la cumple: el gestor o el programa?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>(a) A</strong>, atomicidad.</li>
+      <li><strong>(b) D</strong>, durabilidad.</li>
+      <li><strong>(c) C</strong>, consistencia.</li>
+      <li><strong>(d) I</strong>, aislamiento.</li>
+    </ul>
+    <p>La (c) la cumple <strong>el programa</strong>, con la ayuda de la clave foránea que el esquema declaró. A, I y D son del gestor.</p>
+  </div></details></article>
+</section>
+
+<!-- TEMA 6 -->
+<section class="tema" id="t6">
+  <div class="tema-head"><span class="tag">TEMA 6</span><h2>Niveles de aislamiento</h2></div>
+  <div class="box">
+    <ul class="tight">
+      <li>El nivel dice cuánto te protege de lo que otros confirman mientras trabajas. Se pide al abrir: <code>BEGIN ISOLATION LEVEL REPEATABLE READ;</code>. Si no pides, PostgreSQL usa <code>read committed</code>. Pedirlo después de la primera consulta da error.</li>
+      <li><strong>Instantánea:</strong> lo confirmado hasta cierto instante. En <em>read committed</em> se toma una por <strong>sentencia</strong>. En <em>repeatable read</em> y <em>serializable</em>, una por <strong>transacción</strong>, en su primera sentencia.</li>
+      <li><code>repeatable read</code> y <code>serializable</code> pueden abortar con el código <strong>40001</strong>. El programa debe repetir la transacción <strong>entera desde el BEGIN</strong>, no solo la sentencia que falló.</li>
+    </ul>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Anomalía</th><th>Qué es</th></tr></thead>
+    <tbody>
+      <tr><td>Lectura sucia</td><td>Leer lo que otra no ha confirmado</td></tr>
+      <tr><td>No repetible</td><td>La misma consulta da otro valor</td></tr>
+      <tr><td>Fantasma</td><td>El mismo recuento encuentra filas nuevas</td></tr>
+      <tr><td>Actualización perdida</td><td>Dos leen, calculan afuera y la segunda pisa a la primera</td></tr>
+      <tr><td>De serialización</td><td>El resultado no coincide con ninguna ejecución de una en una</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>En PostgreSQL</th><th>Sucia</th><th>No repetible</th><th>Fantasma</th><th>Serialización</th></tr></thead>
+    <tbody>
+      <tr><td>read uncommitted</td><td>no</td><td class="bad">posible</td><td class="bad">posible</td><td class="bad">posible</td></tr>
+      <tr><td>read committed</td><td>no</td><td class="bad">posible</td><td class="bad">posible</td><td class="bad">posible</td></tr>
+      <tr><td>repeatable read</td><td>no</td><td>no</td><td>no</td><td class="bad">posible</td></tr>
+      <tr><td>serializable</td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>read uncommitted</code> se comporta como <code>read committed</code> en PostgreSQL, así que nunca hay lectura sucia.</p>
+
+  <h3>Para probar con dos ventanas</h3>
+  <p class="small">Ejemplo 3 de tu guía. Recrea la biblioteca antes de repetirlo.</p>
+<pre><code>-- Ventana A                                   -- Ventana B
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT multa FROM socio WHERE id_socio = 2;    -- 2000
+                                               UPDATE socio SET multa = multa + 500 WHERE id_socio = 2;
+                                               -- (autoconfirma)
+SELECT multa FROM socio WHERE id_socio = 2;    -- sigue 2000
+UPDATE socio SET multa = multa + 100 WHERE id_socio = 2;
+-- ERROR: could not serialize access (40001)
+COMMIT;   -- contesta ROLLBACK</code></pre>
+
+  <article class="ej"><div class="q"><span class="n">16</span><div><p>En read committed, A y B abren su transacción y leen la multa de Bruno (2000). A le suma 500 en su programa, escribe <code>UPDATE socio SET multa = 2500 WHERE id_socio = 2;</code> y confirma. Después B, que le sumó 300 a lo que leyó, escribe <code>… SET multa = 2300 …</code> y confirma. ¿Con cuánto queda Bruno? ¿Cómo se llama la anomalía y cómo se escribe el UPDATE para que no pase?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>Queda con 2300.</strong> B calculó con el 2000 que leyó y pisó el 2500 de A. Se perdieron los 500 de A.</p>
+    <p>Anomalía: <strong>actualización perdida</strong>.</p>
+    <p>Arreglo: que el cálculo lo haga la base, en la misma sentencia:</p>
+<pre><code>UPDATE socio SET multa = multa + 300 WHERE id_socio = 2;</code></pre>
+    <p>B espera a que A confirme, relee la fila (2500) y suma sobre ella: <strong>2800</strong>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">17</span><div><p>A cuenta los préstamos sin devolver (son 4). B registra un préstamo nuevo y confirma. A vuelve a contar dentro de la misma transacción. ¿Qué cuenta en read committed? ¿Y en repeatable read? ¿Cómo se llama la anomalía?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>read committed: 5.</strong> Cada sentencia toma su propia instantánea y ya ve lo que B confirmó.</li>
+      <li><strong>repeatable read: 4.</strong> Toda la transacción ve la instantánea de su primera consulta.</li>
+    </ul>
+    <p>Anomalía: <strong>fantasma</strong> (el mismo recuento encuentra filas nuevas). Si hubiera cambiado el valor de una fila ya leída, sería lectura no repetible.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">18</span><div><p>En el ejemplo 4 (regla: nadie tiene más de dos libros sin devolver; A y B cuentan 1 para Andrea y prestan), ¿qué habría pasado si las dos sesiones hubieran pedido repeatable read? Y en serializable, si B repite su transacción entera después del error, ¿cuántos libros sin devolver cuenta y qué hace el programa?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>repeatable read:</strong> las dos cuentan 1 sobre su instantánea y cada una inserta una fila distinta. No hay conflicto de escritura sobre la misma fila, así que <strong>las dos confirman</strong> y Andrea queda con <strong>3</strong>, rompiendo la regla. Repeatable read no evita la anomalía de serialización.</li>
+      <li><strong>serializable:</strong> el COMMIT de B falla con 40001. Al repetir todo desde el BEGIN, B <strong>cuenta 2</strong> (el original más el que insertó A). Como el tope es 2, <strong>no presta</strong> y avisa que el socio ya llegó al límite.</li>
+    </ul>
+  </div></details></article>
+</section>
+
+<!-- TEMA 7 -->
+<section class="tema" id="t7">
+  <div class="tema-head"><span class="tag">TEMA 7</span><h2>Disparadores</h2></div>
+  <div class="box">
+    <ul class="tight">
+      <li>Un disparador son <strong>dos piezas</strong>: una función que devuelve <code>trigger</code> y no recibe parámetros, y un <code>CREATE TRIGGER</code> que dice cuándo: <code>BEFORE</code> o <code>AFTER</code>, qué operación (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>), sobre qué tabla, y <code>FOR EACH ROW</code> o <code>FOR EACH STATEMENT</code>.</li>
+      <li><code>NEW</code> es la fila que va a quedar (INSERT y UPDATE). <code>OLD</code> es la que había (UPDATE y DELETE). <code>TG_OP</code> dice qué operación lo despertó.</li>
+      <li><strong>BEFORE de fila:</strong> lo que devuelve es lo que se guarda. Puede corregir la fila (devolver <code>NEW</code> modificado) o <strong>cancelarla en silencio</strong> devolviendo <code>NULL</code>.</li>
+      <li><strong>AFTER:</strong> la fila ya está escrita y lo que devuelve se ignora. Solo puede impedir algo con <code>RAISE EXCEPTION</code>.</li>
+      <li>Para <strong>rechazar</strong>, siempre <code>RAISE EXCEPTION</code>. <code>RETURN NULL</code> en un BEFORE cancela sin avisar. <code>RAISE NOTICE</code> avisa pero la fila queda.</li>
+      <li>Varios del mismo tipo sobre el mismo evento corren en orden alfabético por nombre.</li>
+      <li>Una regla que solo es cierta <strong>al final de la transacción</strong> usa <code>CREATE CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED</code> y corre al COMMIT. Un tope no se aplaza: se comprueba en el acto.</li>
+      <li>Vigila todas las operaciones que pueden romper la regla, no solo el INSERT.</li>
+    </ul>
+  </div>
+  <h3>Ejemplo: máximo dos libros sin devolver</h3>
+<pre><code>CREATE FUNCTION tope_de_prestamos() RETURNS trigger AS $$
+DECLARE cuantos int;
+BEGIN
+  SELECT count(*) INTO cuantos FROM prestamo
+  WHERE id_socio = NEW.id_socio AND NOT devuelto;
+  IF cuantos &gt; 2 THEN
+    RAISE EXCEPTION 'el socio % ya tiene % libros sin devolver y el tope son 2',
+      NEW.id_socio, cuantos;
+  END IF;
+  RETURN NULL;   -- en AFTER se ignora
+END; $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER t_tope AFTER INSERT ON prestamo
+FOR EACH ROW EXECUTE FUNCTION tope_de_prestamos();</code></pre>
+  <p>Es AFTER, así que la fila nueva ya cuenta: por eso el límite es <code>&gt; 2</code>. Bruno tenía dos, el nuevo hace tres y la excepción deshace la sentencia.</p>
+
+  <article class="ej"><div class="q"><span class="n">19</span><div><p>¿BEFORE o AFTER? (a) Quitar los espacios de sobra del nombre de un socio antes de guardarlo. (b) Anotar en una bitácora cada cambio de multa. (c) Impedir que un autor se quede sin libros al borrar el último.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>(a) BEFORE INSERT OR UPDATE.</strong> Corriges <code>NEW.nombre</code> y devuelves <code>NEW</code>: lo que devuelves es lo que se guarda.</li>
+      <li><strong>(b) AFTER UPDATE.</strong> El cambio ya ocurrió y tienes <code>OLD.multa</code> y <code>NEW.multa</code> para anotar.</li>
+      <li><strong>(c) AFTER DELETE</strong> sobre <code>libro</code>. Con la fila ya borrada cuentas los libros que le quedan a <code>OLD.id_autor</code> y, si son 0, haces <code>RAISE EXCEPTION</code>. En un BEFORE la fila todavía existiría y el recuento saldría mal.</li>
+    </ul>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">20</span><div><p>¿Aplazar o no? (a) Todo taller tiene al menos un socio inscrito. (b) Un socio no presenta a más de tres socios. (c) La multa de un socio nunca es negativa.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>(a) Aplazar.</strong> Solo tiene que cumplirse al final: primero creas el taller y después inscribes al socio. Va con <code>CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED</code>.</li>
+      <li><strong>(b) No aplazar.</strong> Es un tope: se comprueba en el acto y el error sale en la sentencia culpable.</li>
+      <li><strong>(c) No aplazar.</strong> Se verifica fila por fila al escribir. Un <code>CHECK (multa &gt;= 0)</code> basta.</li>
+    </ul>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">21</span><div><p>Un <code>BEFORE INSERT</code> sobre <code>socio</code> devuelve <code>NULL</code> si el nombre viene en blanco. ¿Qué contesta el servidor? ¿Es un error?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Contesta <code>INSERT 0 0</code>. <strong class="bad">No es un error</strong>: la fila se cancela en silencio, nadie se entera y la transacción sigue sin problema. Si quieres rechazar con aviso, hay que usar <code>RAISE EXCEPTION</code>.</p>
+  </div></details></article>
+</section>
+
+<!-- TALLER NUEVO -->
+<section class="tema sep" id="taller">
+  <div class="tema-head"><span class="tag">PRÁCTICA</span><h2>Taller nuevo: la cafetería</h2></div>
+  <p class="lead">Mismos temas, otra base. Hazlo sin mirar el repaso y compara después. Los números llevan la letra T para no confundirlos con los de la guía.</p>
+  <div class="grid2" style="margin-top:1rem">
+    <div class="tablewrap"><table>
+      <caption class="small" style="text-align:left;caption-side:top">cliente</caption>
+      <thead><tr><th>id_cliente</th><th>nombre</th><th>referido_por</th><th>saldo</th></tr></thead>
+      <tbody><tr><td>1</td><td>Luisa</td><td>nulo</td><td>0</td></tr><tr><td>2</td><td>Mateo</td><td>1</td><td>5000</td></tr><tr><td>3</td><td>Sara</td><td>1</td><td>0</td></tr><tr><td>4</td><td>Tomás</td><td>2</td><td>0</td></tr></tbody>
+    </table></div>
+    <div class="tablewrap"><table>
+      <caption class="small" style="text-align:left;caption-side:top">categoria</caption>
+      <thead><tr><th>id_categoria</th><th>nombre</th></tr></thead>
+      <tbody><tr><td>1</td><td>Bebidas</td></tr><tr><td>2</td><td>Postres</td></tr><tr><td>3</td><td>Snacks</td></tr><tr><td>4</td><td>Sopas</td></tr></tbody>
+    </table></div>
+    <div class="tablewrap"><table>
+      <caption class="small" style="text-align:left;caption-side:top">producto</caption>
+      <thead><tr><th>id_producto</th><th>nombre</th><th>precio</th><th>id_categoria</th></tr></thead>
+      <tbody><tr><td>20</td><td>Café</td><td>3000</td><td>1</td></tr><tr><td>21</td><td>Té</td><td>2500</td><td>1</td></tr><tr><td>22</td><td>Brownie</td><td>4000</td><td>2</td></tr><tr><td>23</td><td>Cheesecake</td><td>6000</td><td>2</td></tr><tr><td>24</td><td>Galletas</td><td>2000</td><td>3</td></tr></tbody>
+    </table></div>
+    <div class="tablewrap"><table>
+      <caption class="small" style="text-align:left;caption-side:top">pedido</caption>
+      <thead><tr><th>id_pedido</th><th>id_cliente</th><th>id_producto</th><th>fecha</th><th>entregado</th></tr></thead>
+      <tbody><tr><td>1</td><td>1</td><td>20</td><td>2026-03-02</td><td>t</td></tr><tr><td>2</td><td>1</td><td>22</td><td>2026-03-03</td><td>f</td></tr><tr><td>3</td><td>2</td><td>20</td><td>2026-03-04</td><td>f</td></tr><tr><td>4</td><td>3</td><td>21</td><td>2026-03-05</td><td>f</td></tr><tr><td>5</td><td>2</td><td>23</td><td>2026-03-06</td><td>f</td></tr></tbody>
+    </table></div>
+  </div>
+  <p class="small">Claves foráneas: <code>producto.id_categoria → categoria</code>, <code>pedido.id_cliente → cliente</code>, <code>pedido.id_producto → producto</code>, <code>cliente.referido_por → cliente</code>. El script para crearla está al final de la página.</p>
+
+  <h3>JOINs</h3>
+  <article class="ej"><div class="q"><span class="n">T1.1</span><div><p>¿Cuántas filas da <code>producto JOIN pedido</code> por <code>id_producto</code>? ¿Y <code>producto LEFT JOIN pedido</code>? ¿Qué fila marca la diferencia?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>El Café tiene 2 pedidos, y el Té, el Brownie y el Cheesecake 1 cada uno. <strong>JOIN: 5 filas.</strong> En el LEFT se suma la fila de lo que nadie pidió: <strong>6 filas</strong>.</p>
+    <p>La diferencia es <strong>Galletas</strong>, con los datos del pedido en NULL.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T1.2</span><div><p>Escribe la consulta de las categorías que no tienen ningún producto.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>SELECT c.id_categoria, c.nombre
+FROM categoria c LEFT JOIN producto p ON p.id_categoria = c.id_categoria
+WHERE p.id_producto IS NULL;</code></pre>
+    <p>Devuelve <strong>Sopas</strong>. Se parte de la tabla de la que se quieren todos (categoria) y se filtra por la clave primaria de la otra.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T1.3</span><div><p>Lista los clientes con el nombre de quien los refirió, incluido el que no tiene referido.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>SELECT c.nombre, r.nombre AS referido_por
+FROM cliente c LEFT JOIN cliente r ON r.id_cliente = c.referido_por;</code></pre>
+    <p>Autorreunión con alias. Luisa sale con NULL; Mateo y Sara con Luisa; Tomás con Mateo.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T1.4</span><div><p>Escribe la consulta que lista todos los clientes con sus pedidos sin entregar (<code>id_producto</code>), de modo que Tomás aparezca. ¿Qué cambia si pasas la condición <code>NOT entregado</code> al WHERE?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>SELECT c.nombre, d.id_producto
+FROM cliente c LEFT JOIN pedido d
+  ON d.id_cliente = c.id_cliente AND NOT d.entregado
+ORDER BY c.id_cliente, d.id_pedido;</code></pre>
+    <p>Sale: Luisa 22 · Mateo 20 · Mateo 23 · Sara 21 · Tomás (nulo). <strong>5 filas.</strong></p>
+    <p>Con la condición en el <strong>WHERE</strong>, Tomás tiene <code>entregado</code> nulo, <code>NOT NULL</code> no es verdadero y la fila se va: <strong>4 filas</strong>. La externa se volvió interna.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T1.5</span><div><p>En <code>categoria JOIN producto JOIN pedido</code>, ¿cuántas filas salen? ¿Cómo cuentas cuántas categorías distintas se han pedido y qué da?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>SELECT count(*) AS filas,
+       count(DISTINCT c.id_categoria) AS categorias
+FROM categoria c
+JOIN producto p ON p.id_categoria = c.id_categoria
+JOIN pedido d ON d.id_producto = p.id_producto;</code></pre>
+    <p><strong>5 filas</strong> (una por pedido) y <strong>2 categorías</strong> distintas (Bebidas y Postres). La reunión repite la categoría una vez por pedido, por eso se cuenta con <code>DISTINCT</code>.</p>
+  </div></details></article>
+
+  <h3>Dependencias funcionales</h3>
+  <p class="small">Tabla <code>envio(id_pedido, id_cliente, nombre_cliente, id_producto, nombre_producto, id_proveedor, ciudad_proveedor, cantidad)</code>, con h1: id_pedido → id_cliente · h2: id_cliente → nombre_cliente · h3: id_producto → nombre_producto, id_proveedor · h4: id_proveedor → ciudad_proveedor · h5: id_pedido, id_producto → cantidad.</p>
+
+  <article class="ej"><div class="q"><span class="n">T2.1</span><div><p>Calcula <code>{id_pedido}<sup>+</sup></code>. ¿Se deduce <code>id_pedido → ciudad_proveedor</code>?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Empiezo con <code>id_pedido</code>. h1 agrega <code>id_cliente</code>; con él, h2 agrega <code>nombre_cliente</code>. h3 y h5 piden <code>id_producto</code>, que no está.</p>
+    <p><strong>{id_pedido}<sup>+</sup> = {id_pedido, id_cliente, nombre_cliente}</strong>. <span class="bad">No se deduce</span> <code>id_pedido → ciudad_proveedor</code>: sin el producto no llegas al proveedor.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T2.2</span><div><p>¿Se deduce <code>id_producto → ciudad_proveedor</code>? ¿Con qué axioma?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><span class="ok">Sí.</span> <code>id_producto → id_proveedor</code> (h3, partiendo la derecha) y <code>id_proveedor → ciudad_proveedor</code> (h4). Por <strong>transitividad</strong>, <code>id_producto → ciudad_proveedor</code>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T2.3</span><div><p>Halla las claves candidatas con los cuatro pasos y los atributos primos.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>Nunca a la derecha:</strong> <code>id_pedido</code> e <code>id_producto</code>. Van en toda clave.</li>
+      <li><strong>Solo a la derecha:</strong> nombre_cliente, nombre_producto, ciudad_proveedor, cantidad. No van en ninguna.</li>
+      <li><code>{id_pedido, id_producto}<sup>+</sup></code>: h1 da id_cliente, h2 nombre_cliente, h3 nombre_producto e id_proveedor, h4 ciudad_proveedor, h5 cantidad. Son las 8 columnas.</li>
+    </ul>
+    <p><strong>Única clave: <code>{id_pedido, id_producto}</code>. Primos: id_pedido e id_producto.</strong></p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T2.4</span><div><p>Hoy no hay dos clientes con el mismo nombre. ¿Puedes concluir <code>nombre_cliente → id_cliente</code>? ¿Es <code>{id_cliente, id_producto}</code> superclave?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><span class="bad">No</span> a lo primero: es una observación de los datos, y la regla se pregunta al negocio.</p>
+    <p><span class="bad">No</span> a lo segundo: <code>{id_cliente, id_producto}<sup>+</sup></code> da id_cliente, id_producto, nombre_cliente, nombre_producto, id_proveedor, ciudad_proveedor. Son 6 de 8 y faltan <code>id_pedido</code> y <code>cantidad</code>.</p>
+  </div></details></article>
+
+  <h3>Normalización</h3>
+  <article class="ej"><div class="q"><span class="n">T3.1</span><div><p>Lleva <code>envio</code> a 2FN y después a 3FN. Di las tablas y la clave de cada una. ¿Quedan en BCNF?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>2FN.</strong> Dependen de una parte de la clave: <code>id_cliente, nombre_cliente</code> (de id_pedido) y <code>nombre_producto, id_proveedor, ciudad_proveedor</code> (de id_producto). Quedan:</p>
+    <ul>
+      <li><code>pedido(id_pedido, id_cliente, nombre_cliente)</code> · <code>id_pedido</code></li>
+      <li><code>producto(id_producto, nombre_producto, id_proveedor, ciudad_proveedor)</code> · <code>id_producto</code></li>
+      <li><code>linea(id_pedido, id_producto, cantidad)</code> · <code>{id_pedido, id_producto}</code></li>
+    </ul>
+    <p><strong>3FN.</strong> Dos cadenas: <code>id_cliente → nombre_cliente</code> en pedido y <code>id_proveedor → ciudad_proveedor</code> en producto. Se corta por el eslabón del medio. <strong>Quedan 5 tablas:</strong></p>
+    <ul>
+      <li><code>cliente(id_cliente, nombre_cliente)</code> · <code>id_cliente</code></li>
+      <li><code>pedido(id_pedido, id_cliente)</code> · <code>id_pedido</code></li>
+      <li><code>proveedor(id_proveedor, ciudad_proveedor)</code> · <code>id_proveedor</code></li>
+      <li><code>producto(id_producto, nombre_producto, id_proveedor)</code> · <code>id_producto</code></li>
+      <li><code>linea(id_pedido, id_producto, cantidad)</code> · <code>{id_pedido, id_producto}</code></li>
+    </ul>
+    <p><strong>BCNF: sí.</strong> En cada una el único determinante es su clave.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T3.2</span><div><p><code>mesa(id_cliente, zona, mesero)</code>: a cada cliente en una zona lo atiende un solo mesero, y cada mesero atiende una sola zona. Escribe las reglas, halla las claves, di si está en 3FN y en BCNF, y pártela. ¿Qué regla se pierde?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>Reglas:</strong> m1: <code>id_cliente, zona → mesero</code> · m2: <code>mesero → zona</code>.</li>
+      <li><strong>Claves:</strong> <code>{id_cliente, zona}</code> y <code>{id_cliente, mesero}</code>. Las tres columnas son primas.</li>
+      <li><strong>3FN: sí</strong> (en m2 <code>zona</code> es prima). <strong>BCNF: no</strong> (<code>mesero</code> es determinante y no superclave).</li>
+      <li><strong>Partición:</strong> <code>mesero_zona(mesero, zona)</code> y <code>cliente_mesero(id_cliente, mesero)</code>. Sin pérdida porque <code>mesero</code> determina <code>zona</code>.</li>
+      <li><strong>Se pierde m1.</strong> Un cliente podría quedar con dos meseros de la misma zona sin que nada lo impida.</li>
+    </ul>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T3.3</span><div><p><code>pedido_cafe(id_pedido, id_cliente, ciudad_cliente)</code> con id_pedido → id_cliente e id_cliente → ciudad_cliente. ¿Está en 2FN? ¿En 3FN? Arréglala y di si se conservan las reglas.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Clave: <code>id_pedido</code>. <strong>2FN: sí</strong>, porque la clave es de una sola columna y no hay dependencias parciales. <strong>3FN: no</strong>: <code>id_cliente → ciudad_cliente</code>, con <code>id_cliente</code> no superclave y <code>ciudad_cliente</code> no primo.</p>
+    <p>Arreglo: <code>pedido(id_pedido, id_cliente)</code> y <code>cliente(id_cliente, ciudad_cliente)</code>. Es sin pérdida (<code>id_cliente</code> determina a <code>cliente</code>) y <strong>conserva las dos reglas</strong>, cada una cabe en una tabla.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T3.4</span><div><p><code>compra(cliente, producto, proveedor)</code> con la regla producto → proveedor. ¿Es sin pérdida partirla en <code>(cliente, producto)</code> y <code>(producto, proveedor)</code>? ¿Y en <code>(cliente, proveedor)</code> y <code>(producto, proveedor)</code>?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>Primera: sin pérdida.</strong> Lo común es <code>producto</code>, que determina por completo a <code>proveedor</code>.</li>
+      <li><strong>Segunda: con pérdida.</strong> Lo común es <code>proveedor</code>, que no determina ni a cliente ni a producto. Al reunir sobran filas falsas (un cliente que le compró a un proveedor aparece con todos los productos de ese proveedor).</li>
+    </ul>
+    <p>No se comprueba contando las filas de hoy: pueden coincidir por casualidad. Se comprueba con las reglas.</p>
+  </div></details></article>
+
+  <h3>Funciones y procedimientos</h3>
+  <article class="ej"><div class="q"><span class="n">T4.1</span><div><p>Escribe <code>precio_de(p int)</code> que devuelva el precio de un producto y falle con mensaje y pista si el producto no existe.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>CREATE FUNCTION precio_de(p int) RETURNS numeric AS $$
+DECLARE v numeric;
+BEGIN
+  SELECT precio INTO v FROM producto WHERE id_producto = p;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'no hay ningún producto con el número %', p
+    USING HINT = 'los que hay son del 20 al 24';
+  END IF;
+  RETURN v;
+END; $$ LANGUAGE plpgsql;</code></pre>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T4.2</span><div><p>El procedimiento <code>limpiar()</code> borra los pedidos entregados y hace COMMIT. Se llama (a) con <code>CALL limpiar();</code> suelto, (b) dentro de <code>BEGIN; … COMMIT;</code>, (c) desde una función. ¿En cuáles se borra?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Solo en <strong>(a)</strong>. En (b) y (c) el COMMIT interno da <em>invalid transaction termination</em>, la transacción se aborta y no se borra nada.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T4.3</span><div><p>¿Función o procedimiento? (a) El total de pedidos de un cliente, para usarlo en un SELECT. (b) Migrar un millón de pedidos confirmando cada 10 000. (c) El código de un disparador que valida el precio.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>(a) Función. (b) Procedimiento. (c) Función</strong> que devuelve <code>trigger</code>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T4.4</span><div><p>Esta función se crea sin quejas, pero <code>SELECT contar();</code> falla. ¿Por qué y cómo se arregla?</p>
+<pre><code>CREATE FUNCTION contar() RETURNS void AS $$
+BEGIN
+  SELECT count(*) FROM pedido;
+END; $$ LANGUAGE plpgsql;</code></pre></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Falla con <em>query has no destination for result data</em>: en plpgsql un <code>SELECT</code> suelto necesita destino. Si el resultado no interesa, se escribe <code>PERFORM count(*) FROM pedido;</code>. Si se quiere el valor, la función debe ser <code>RETURNS bigint</code> y hacer <code>RETURN (SELECT count(*) FROM pedido);</code>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T4.5</span><div><p>Al llamar esta función sale un error de ambigüedad. ¿Cuál es el problema y cómo se corrige?</p>
+<pre><code>CREATE FUNCTION saldo_de(id_cliente int) RETURNS numeric AS $$
+DECLARE s numeric;
+BEGIN
+  SELECT saldo INTO s FROM cliente WHERE id_cliente = id_cliente;
+  RETURN s;
+END; $$ LANGUAGE plpgsql;</code></pre></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>El parámetro se llama igual que la columna, y <code>id_cliente = id_cliente</code> no dice cuál es cuál (<em>column reference is ambiguous</em>). Se renombra el parámetro:</p>
+<pre><code>CREATE FUNCTION saldo_de(p_id int) RETURNS numeric AS $$
+DECLARE s numeric;
+BEGIN
+  SELECT saldo INTO s FROM cliente WHERE id_cliente = p_id;
+  RETURN s;
+END; $$ LANGUAGE plpgsql;</code></pre>
+  </div></details></article>
+
+  <h3>Transacciones</h3>
+  <p class="small">Sentencias de T5.1 a T5.3, sobre la cafetería recién creada (el producto 99 no existe):</p>
+<pre><code>UPDATE pedido SET entregado = true WHERE id_pedido = 2;
+INSERT INTO pedido VALUES (6, 3, 99, '2026-03-09', false);  -- falla: producto 99
+INSERT INTO pedido VALUES (7, 3, 24, '2026-03-09', false);  -- correcta</code></pre>
+
+  <article class="ej"><div class="q"><span class="n">T5.1</span><div><p>Las tres sentencias sin BEGIN. ¿Qué contesta cada una? ¿Qué pedidos tiene Sara al final y qué pasa con el pedido 2?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><code>UPDATE 1</code> (confirmado), <strong>ERROR</strong> de clave foránea, <code>INSERT 0 1</code> (confirmado). <strong>Sara tiene los pedidos 4 y 7</strong>, ambos sin entregar. El pedido 2 (de Luisa) queda <strong>entregado</strong>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T5.2</span><div><p>Las tres sentencias dentro de <code>BEGIN; … COMMIT;</code>. ¿Qué contesta el COMMIT? ¿Qué queda?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>El primer INSERT falla y la transacción queda abortada. El segundo INSERT es rechazado por el eco del error y el <strong>COMMIT contesta ROLLBACK</strong>. <strong>No queda nada</strong>: el pedido 2 sigue sin entregar y Sara solo tiene el pedido 4.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T5.3</span><div><p>Orden: <code>BEGIN</code>, el UPDATE, <code>SAVEPOINT s</code>, el primer INSERT (falla), <code>ROLLBACK TO SAVEPOINT s</code>, el <strong>segundo</strong> INSERT, <code>COMMIT</code>. ¿Qué contesta el COMMIT y qué queda?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Después del <code>ROLLBACK TO SAVEPOINT</code> la transacción vuelve a estar viva, así que el segundo INSERT entra (<code>INSERT 0 1</code>) y el <strong>COMMIT contesta COMMIT</strong>.</p>
+    <p>Queda: el pedido 2 <strong>entregado</strong> y el pedido 7 de Sara (sin entregar). Sara tiene los pedidos 4 y 7.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T5.4</span><div><p>¿Qué letra de ACID? (a) Un cobro y la actualización del saldo se hacen ambos o ninguno. (b) Un pedido confirmado sigue ahí después de reiniciar el servidor. (c) El saldo de un cliente nunca queda negativo. (d) Dos cajeros no ven cambios a medias del otro.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>(a) A · (b) D · (c) C · (d) I.</strong> La C (c) la cumple el programa, ayudado por un <code>CHECK (saldo &gt;= 0)</code> del esquema.</p>
+  </div></details></article>
+
+  <h3>Aislamiento</h3>
+  <article class="ej"><div class="q"><span class="n">T6.1</span><div><p>En read committed, A y B leen el saldo de Mateo (5000). A le resta 2000 y escribe <code>SET saldo = 3000</code>; confirma. B le resta 1000 y escribe <code>SET saldo = 4000</code>; confirma. ¿Con cuánto queda? ¿Qué anomalía es y cómo se evita?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Queda con <strong>4000</strong> (debió ser 2000). Es <strong>actualización perdida</strong>. Se evita calculando dentro de la sentencia: <code>UPDATE cliente SET saldo = saldo - 1000 WHERE id_cliente = 2;</code>. B espera a A, relee 3000 y deja <strong>2000</strong>.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T6.2</span><div><p>A lee el precio del Café (3000), B lo sube a 3500 y confirma, A lo lee otra vez. ¿Qué lee A la segunda vez en read committed y en repeatable read? ¿Qué anomalía es? Si en repeatable read A intenta después <code>UPDATE producto SET precio = precio + 100 WHERE id_producto = 20;</code>, ¿qué pasa y qué debe hacer el programa?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>read committed: 3500.</strong> <strong>repeatable read: 3000.</strong></li>
+      <li>Anomalía: <strong>no repetible</strong> (misma consulta, otro valor).</li>
+      <li>En repeatable read el UPDATE falla con <em>could not serialize access due to concurrent update</em> (código <strong>40001</strong>) y el COMMIT contesta ROLLBACK. El programa debe <strong>repetir la transacción entera desde el BEGIN</strong>, no solo el UPDATE.</li>
+    </ul>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T6.3</span><div><p>Regla: nadie tiene más de dos pedidos sin entregar. Luisa tiene 1. A y B cuentan 1 e insertan un pedido cada una (ids 6 y 7). ¿Con cuántos queda Luisa en read committed, en repeatable read y en serializable? En serializable, ¿qué sale y qué hace el programa?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>read committed:</strong> ambas confirman, Luisa queda con <strong>3</strong> (regla rota).</li>
+      <li><strong>repeatable read:</strong> también <strong>3</strong>. Insertan filas distintas, no chocan, y este nivel no frena la anomalía de serialización.</li>
+      <li><strong>serializable:</strong> una de las dos falla con <strong>40001</strong> al confirmar. Luisa queda con <strong>2</strong>. El programa repite esa transacción entera: ahora cuenta 2, no inserta y avisa que llegó al tope.</li>
+    </ul>
+  </div></details></article>
+
+  <h3>Disparadores</h3>
+  <article class="ej"><div class="q"><span class="n">T7.1</span><div><p>¿BEFORE o AFTER? (a) Quitar espacios de sobra del nombre de un producto antes de guardarlo. (b) Anotar en una bitácora cada cambio de precio. (c) Impedir borrar una categoría que aún tiene productos.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <ul>
+      <li><strong>(a) BEFORE INSERT OR UPDATE.</strong> Corriges <code>NEW.nombre</code> y devuelves <code>NEW</code>.</li>
+      <li><strong>(b) AFTER UPDATE.</strong> Ya cambió y tienes <code>OLD.precio</code> y <code>NEW.precio</code>.</li>
+      <li><strong>(c) BEFORE DELETE</strong> con <code>RAISE EXCEPTION</code> si existen productos de <code>OLD.id_categoria</code>. Se revisa antes de tocar nada. (Una clave foránea hace lo mismo sin código.)</li>
+    </ul>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T7.2</span><div><p>¿Aplazar o no? (a) Todo cliente tiene al menos un pedido. (b) Un cliente no tiene más de 3 pedidos sin entregar. (c) El precio de un producto es mayor que cero.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p><strong>(a) Aplazar</strong> (primero creas al cliente, después su pedido; <code>CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED</code>). <strong>(b) No</strong>, es un tope. <strong>(c) No</strong>, un <code>CHECK (precio &gt; 0)</code> lo resuelve al instante.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T7.3</span><div><p>Un <code>BEFORE INSERT</code> sobre <code>pedido</code> devuelve <code>NULL</code> cuando el producto es el 24. ¿Qué contesta el servidor al insertar un pedido del 24? ¿Cómo se rechaza con aviso?</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+    <p>Contesta <code>INSERT 0 0</code>: sin error y sin fila. Para rechazar con aviso se usa <code>RAISE EXCEPTION</code>, que aborta la sentencia y muestra el mensaje.</p>
+  </div></details></article>
+
+  <article class="ej"><div class="q"><span class="n">T7.4</span><div><p>Escribe el disparador completo que impide bajar el precio de un producto.</p></div></div>
+  <details><summary>Ver respuesta</summary><div class="a">
+<pre><code>CREATE FUNCTION no_bajar_precio() RETURNS trigger AS $$
+BEGIN
+  IF NEW.precio &lt; OLD.precio THEN
+    RAISE EXCEPTION 'el precio de % no puede bajar de % a %',
+      OLD.nombre, OLD.precio, NEW.precio;
+  END IF;
+  RETURN NEW;   -- BEFORE: lo que se devuelve es lo que se guarda
+END; $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER t_precio BEFORE UPDATE ON producto
+FOR EACH ROW EXECUTE FUNCTION no_bajar_precio();</code></pre>
+    <p>Es BEFORE UPDATE de fila porque necesita <code>OLD</code> y <code>NEW</code>. Si por olvido devolvieras <code>NULL</code>, todos los UPDATE de precio se cancelarían en silencio.</p>
+  </div></details></article>
+</section>
+
+<!-- REPASO FINAL -->
+<section class="tema" id="final">
+  <div class="tema-head"><h2>Repaso final: las trampas</h2></div>
+  <div class="box">
+    <ul class="tight">
+      <li>Dos tablas con coma y sin condición dan filas que no existen. Escribe <code>JOIN … ON</code>.</li>
+      <li>Condición sobre la tabla derecha de un LEFT JOIN en el WHERE: lo vuelve interno. Ponla en el ON.</li>
+      <li>Una dependencia funcional sale del negocio, no de mirar los datos.</li>
+      <li>Cierre: da otra vuelta hasta que no agregue nada.</li>
+      <li>Clave candidata: ¿a la superclave le sobra algo? Entonces no lo es.</li>
+      <li>2FN y 3FN solo miran no primos. BCNF mira todos los determinantes.</li>
+      <li>«Con pérdida» significa que <strong>sobran</strong> filas falsas.</li>
+      <li><code>SELECT INTO</code> sin <code>IF NOT FOUND</code> sigue con NULL sin avisar.</li>
+      <li>COMMIT dentro de un procedimiento: solo con CALL suelto.</li>
+      <li>Error dentro de un BEGIN: todo queda abortado y el COMMIT contesta ROLLBACK. Solo <code>ROLLBACK TO SAVEPOINT</code> lo revive.</li>
+      <li>Error 40001: repite la transacción entera desde el BEGIN.</li>
+      <li>Repeatable read no evita la anomalía de serialización, solo serializable.</li>
+      <li>Para rechazar en un disparador: <code>RAISE EXCEPTION</code>. <code>RETURN NULL</code> en BEFORE cancela en silencio.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- SCRIPTS -->
+<section class="tema" id="scripts">
+  <div class="tema-head"><h2>Scripts para crear las bases</h2></div>
+  <h3>La biblioteca de la guía</h3>
+  <div class="codebox">
+    <button class="copy" type="button" data-target="sql1">Copiar</button>
+<pre id="sql1"><code>CREATE TABLE socio (
+  id_socio integer PRIMARY KEY,
+  nombre varchar(40) NOT NULL,
+  presentado_por integer REFERENCES socio,
+  multa numeric(8,2) NOT NULL DEFAULT 0
+);
+CREATE TABLE autor (
+  id_autor integer PRIMARY KEY,
+  nombre varchar(40) NOT NULL,
+  pais varchar(20) NOT NULL
+);
+CREATE TABLE libro (
+  id_libro integer PRIMARY KEY,
+  titulo varchar(60) NOT NULL,
+  anio integer NOT NULL,
+  id_autor integer NOT NULL REFERENCES autor
+);
+CREATE TABLE prestamo (
+  id_prestamo integer PRIMARY KEY,
+  id_socio integer NOT NULL REFERENCES socio,
+  id_libro integer NOT NULL REFERENCES libro,
+  fecha date NOT NULL,
+  devuelto boolean NOT NULL DEFAULT false
+);
+
+INSERT INTO socio VALUES
+  (1, 'Andrea', NULL, 0),
+  (2, 'Bruno', 1, 2000),
+  (3, 'Camila', 1, 0),
+  (4, 'Daniel', 2, 0);
+INSERT INTO autor VALUES
+  (1, 'Gabriel García Márquez', 'Colombia'),
+  (2, 'Jorge Luis Borges', 'Argentina'),
+  (3, 'Julio Cortázar', 'Argentina'),
+  (4, 'Juan Rulfo', 'México');
+INSERT INTO libro VALUES
+  (10, 'Cien años de soledad', 1967, 1),
+  (11, 'El amor en los tiempos del cólera', 1985, 1),
+  (12, 'Ficciones', 1944, 2),
+  (13, 'El Aleph', 1949, 2),
+  (14, 'Rayuela', 1963, 3),
+  (15, 'Pedro Páramo', 1955, 4);
+INSERT INTO prestamo VALUES
+  (1, 1, 11, '2026-02-02', true),
+  (2, 1, 12, '2026-02-05', false),
+  (3, 2, 14, '2026-02-09', false),
+  (4, 3, 10, '2026-02-12', false),
+  (5, 2, 13, '2026-02-16', false);</code></pre>
+  </div>
+  <h3>La cafetería del taller nuevo</h3>
+  <div class="codebox">
+    <button class="copy" type="button" data-target="sql2">Copiar</button>
+<pre id="sql2"><code>CREATE TABLE categoria (
+  id_categoria integer PRIMARY KEY,
+  nombre varchar(30) NOT NULL
+);
+CREATE TABLE producto (
+  id_producto integer PRIMARY KEY,
+  nombre varchar(40) NOT NULL,
+  precio numeric(8,2) NOT NULL,
+  id_categoria integer NOT NULL REFERENCES categoria
+);
+CREATE TABLE cliente (
+  id_cliente integer PRIMARY KEY,
+  nombre varchar(40) NOT NULL,
+  referido_por integer REFERENCES cliente,
+  saldo numeric(8,2) NOT NULL DEFAULT 0
+);
+CREATE TABLE pedido (
+  id_pedido integer PRIMARY KEY,
+  id_cliente integer NOT NULL REFERENCES cliente,
+  id_producto integer NOT NULL REFERENCES producto,
+  fecha date NOT NULL,
+  entregado boolean NOT NULL DEFAULT false
+);
+
+INSERT INTO categoria VALUES
+  (1, 'Bebidas'), (2, 'Postres'), (3, 'Snacks'), (4, 'Sopas');
+INSERT INTO producto VALUES
+  (20, 'Café', 3000, 1),
+  (21, 'Té', 2500, 1),
+  (22, 'Brownie', 4000, 2),
+  (23, 'Cheesecake', 6000, 2),
+  (24, 'Galletas', 2000, 3);
+INSERT INTO cliente VALUES
+  (1, 'Luisa', NULL, 0),
+  (2, 'Mateo', 1, 5000),
+  (3, 'Sara', 1, 0),
+  (4, 'Tomás', 2, 0);
+INSERT INTO pedido VALUES
+  (1, 1, 20, '2026-03-02', true),
+  (2, 1, 22, '2026-03-03', false),
+  (3, 2, 20, '2026-03-04', false),
+  (4, 3, 21, '2026-03-05', false),
+  (5, 2, 23, '2026-03-06', false);</code></pre>
+  </div>
+  <p class="small">Si una prueba cambió los datos, borra la base, créala otra vez y vuelve a ejecutar el script.</p>
+</section>
+</div>
+
+<script>
+(function(){
+  var KEY='bd1-plan-v1';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+  var st=load();
+  var boxes=document.querySelectorAll('.plan input[type=checkbox]');
+  var prog=document.getElementById('progress');
+  function count(){
+    var n=0;boxes.forEach(function(b){if(b.checked)n++});
+    prog.textContent=n+' de '+boxes.length+' bloques hechos';
+  }
+  boxes.forEach(function(cb){
+    cb.checked=!!st[cb.id];
+    cb.addEventListener('change',function(){st[cb.id]=cb.checked;save(st);count();});
+  });
+  count();
+
+  var toggle=document.getElementById('toggleAll');
+  var allOpen=false;
+  toggle.addEventListener('click',function(){
+    allOpen=!allOpen;
+    document.querySelectorAll('.ej details').forEach(function(d){d.open=allOpen});
+    toggle.textContent=allOpen?'Cerrar todas las respuestas':'Abrir todas las respuestas';
+  });
+
+  document.querySelectorAll('button.copy').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var el=document.getElementById(btn.getAttribute('data-target'));
+      var text=el.innerText;
+      function fallback(){
+        try{
+          var r=document.createRange();r.selectNodeContents(el);
+          var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+          btn.textContent='Seleccionado, copia con Ctrl+C';
+        }catch(e){}
+      }
+      try{
+        navigator.clipboard.writeText(text).then(function(){
+          btn.textContent='Copiado';
+          setTimeout(function(){btn.textContent='Copiar'},1800);
+        }).catch(fallback);
+      }catch(e){fallback();}
+    });
+  });
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz · Base de Datos I</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#1d1d1b;--card:#fff;--mut:#6b6a64;--line:#dcdad2;--acc:#2f5fd0;--ok:#157347;--okb:#e3f4ea;--bad:#b3261e;--badb:#fbe7e5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--fg:#eceae3;--card:#222220;--mut:#9d9b92;--line:#3a3935;--acc:#8aa9f5;--ok:#6fd49a;--okb:#16301f;--bad:#f2928b;--badb:#3a1c1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--fg:#eceae3;--card:#222220;--mut:#9d9b92;--line:#3a3935;--acc:#8aa9f5;--ok:#6fd49a;--okb:#16301f;--bad:#f2928b;--badb:#3a1c1a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:0}
+.mut{color:var(--mut);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.pct{font-size:1.4rem;font-weight:700}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:9px 14px}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+:root:not([data-theme="light"]) button.p{color:#111}
+.opt{display:flex;gap:10px;width:100%;text-align:left;margin:8px 0;align-items:flex-start}
+.opt b{min-width:1.4em}
+.opt.m span{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;word-break:break-word}
+.opt.good{background:var(--okb);border-color:var(--ok)}
+.opt.bad{background:var(--badb);border-color:var(--bad);opacity:.85}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;font-size:.85rem;margin:10px 0}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-right:6px}
+.fb{margin-top:12px;padding:12px;border-radius:10px;font-size:.95rem}
+.fb.ok{background:var(--okb);color:var(--ok)}.fb.no{background:var(--badb);color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}
+</style></head><body><main id="app"></main>
+<script>
+var TOP=['JOINs','Dependencias funcionales','Normalización','Funciones y procedimientos','Transacciones','Niveles de aislamiento','Disparadores'];
+// [tipo, pregunta, codigo, opciones, correcta, motivos por opcion (vacío en la correcta)]. § = opción en código
+var Q=[
+[
+['P','Con socio (4 filas) y prestamo (5 filas) escribes FROM socio, prestamo sin ninguna condición. ¿Cuántas filas salen?','',['4','9','20','5'],2,['Son las filas de una sola tabla, y aquí participan las dos.','Una reunión no suma las filas de las tablas.','','Ese resultado exigiría una condición que empareje cada préstamo con su socio, y aquí nadie la escribió.']],
+['P','¿Qué consulta devuelve los libros que nunca se han prestado?','',['§FROM libro l JOIN prestamo p ON p.id_libro = l.id_libro WHERE p.id_prestamo IS NULL','§FROM libro l LEFT JOIN prestamo p ON p.id_libro = l.id_libro WHERE p.id_prestamo IS NULL','§FROM prestamo p LEFT JOIN libro l ON l.id_libro = p.id_libro WHERE l.id_libro IS NULL','§FROM libro l LEFT JOIN prestamo p ON p.id_libro = l.id_libro WHERE p.id_prestamo IS NOT NULL'],1,['Una reunión interna descarta las filas sin pareja, así que nunca habrá un NULL en p que buscar.','','Parte de la tabla equivocada: todo préstamo tiene su libro, así que el lado derecho nunca queda sin pareja.','El IS NOT NULL deja justo a los libros que sí tienen préstamo.']],
+['T','Sobre socio LEFT JOIN prestamo se filtra en el WHERE con NOT p.devuelto y Daniel (sin préstamos) desaparece. ¿Por qué?','',['LEFT JOIN no conserva las filas de la izquierda que no tienen pareja.','Para Daniel p.devuelto es NULL, NOT NULL no da verdadero y el WHERE descarta la fila.','El WHERE se ejecuta antes de la reunión y quita socios sin préstamos.','Daniel tiene devuelto en false y por eso la condición lo excluye.'],1,['Justamente eso sí lo hace: conserva las de la izquierda y rellena la derecha con NULL.','','El WHERE actúa sobre el resultado de la reunión, no antes de ella.','Daniel no tiene ninguna fila en prestamo, así que no hay un valor false que evaluar.']],
+['T','Quieres cada socio con el nombre de quien lo presentó, incluida Andrea, que no tiene presentador. ¿Qué enfoque sirve?','',['NATURAL JOIN de socio consigo misma','Reunión interna de socio con socio usando dos alias','Autorreunión con dos alias y LEFT JOIN','No se puede: una tabla no se reúne consigo misma'],2,['Reúne por todas las columnas que se llamen igual, sin relación con presentado_por.','Con alias sí se puede, pero una interna tira a quien no tiene pareja.','','Sí se puede, siempre que cada copia tenga su propio alias.']]
+],[
+['T','En los datos de hoy no hay dos libros con el mismo título. ¿Qué puedes concluir sobre titulo → id_libro?','',['Es una dependencia válida, porque los datos la cumplen.','Nada seguro: la regla sale del negocio y los datos solo pueden desmentirla.','Es válida solo por hoy y deja de serlo si entra un título repetido.','Que titulo es clave candidata de libro.'],1,['Cumplirse hoy no la vuelve regla: dos ediciones podrían llamarse igual mañana.','','Una dependencia no tiene vigencia temporal: o es regla del negocio o no lo es.','Para ser clave tendría que ser regla; lo observado no alcanza.']],
+['P','Dadas g1: id_socio → nombre_socio · g2: id_libro → titulo, id_autor · g3: id_autor → nombre_autor · g4: id_socio, id_libro → puntos. ¿Cuánto vale {id_libro}+?','',['{id_libro, titulo}','{id_libro, titulo, id_autor, nombre_autor}','{id_libro, titulo, id_autor, nombre_autor, puntos}','{id_libro, id_socio, nombre_socio, titulo}'],1,['Falta dar otra vuelta: con lo que ya tienes, otra regla se activa.','','Para usar g4 también necesitas id_socio, y no lo tienes.','id_socio no se puede obtener desde id_libro con ninguna regla.']],
+['P','Con las mismas g1 a g4 y la tabla valoracion(id_socio, nombre_socio, id_libro, titulo, id_autor, nombre_autor, puntos), ¿cuál es la clave candidata?','',['{id_socio}','{id_libro}','{id_socio, id_libro}','{id_socio, id_libro, puntos}'],2,['Su cierre se queda sin lo que depende del libro.','Su cierre se queda sin lo que depende del socio.','','Es superclave, pero comprueba si le sobra algo.']],
+['T','De id_libro → id_autor y id_autor → nombre_autor se obtiene id_libro → nombre_autor. ¿Qué axioma lo justifica?','',['Reflexividad','Aumento','Transitividad','Partir la izquierda de una dependencia'],2,['Se usa cuando el lado derecho ya está contenido en el izquierdo, y aquí no.','Aumento agrega los mismos atributos a ambos lados; aquí no se agrega nada.','','Eso no está permitido: la izquierda no se parte, la derecha sí.']]
+],[
+['T','En valoracion la clave es {id_socio, id_libro} y nombre_socio depende solo de id_socio. ¿Cuál es la primera forma normal que se viola?','',['1FN','2FN','3FN','BCNF'],1,['No hay listas dentro de celdas; el problema es otro.','','Cada forma exige la anterior, así que el fallo aparece antes de llegar aquí.','Es la más exigente; antes hay una forma más básica que ya falla.']],
+['P','club(id_socio, genero, moderador) con c1: id_socio, genero → moderador y c2: moderador → genero. ¿Qué forma normal cumple?','',['Está en BCNF y en 3FN','Está en 3FN pero no en BCNF','No está ni en 2FN ni en 3FN','Está en 2FN pero no en 3FN'],1,['Revisa si moderador, que es determinante, es superclave.','','Todas las columnas son primas, así que 2FN y 3FN no tienen no primos que vigilar.','3FN deja pasar un determinante que no es superclave cuando lo que determina es primo. Mira si aquí ocurre.']],
+['T','compra(cliente, producto, proveedor) con producto → proveedor. ¿Qué partición es sin pérdida?','',['(cliente, proveedor) y (producto, proveedor)','(cliente, producto) y (producto, proveedor)','(cliente, proveedor) y (cliente, producto)','(cliente), (producto) y (proveedor)'],1,['Lo común es proveedor y no determina a ninguna de las dos partes: sobrarán filas falsas.','','Lo común es cliente, que no determina por completo a ninguna parte.','No queda ninguna columna común para volver a unir las tablas.']],
+['T','¿Cuál afirmación sobre 3FN y BCNF es cierta?','',['Toda tabla en 3FN está en BCNF.','Toda tabla en BCNF está en 3FN, y la BCNF a veces pierde dependencias.','La BCNF siempre conserva las dependencias.','La 3FN exige que todo determinante sea superclave.'],1,['Es al revés; el caso de club lo desmiente.','','Piensa en qué regla se pierde al partir club.','Esa exigencia no admite excepciones, y la 3FN sí tiene una (atributos primos).']]
+],[
+['P','El procedimiento alta(n) inserta un socio y hace COMMIT. ¿Qué ocurre con BEGIN; CALL alta(41);?','',['El 41 queda confirmado.','El CALL da invalid transaction termination y el 41 no queda.','El COMMIT interno se ignora y el 41 se confirma con el COMMIT del usuario.','El 41 queda confirmado, pero la transacción externa sigue abierta.'],1,['El COMMIT interno no es válido cuando el CALL va dentro de un bloque de transacción.','','PostgreSQL no ignora el COMMIT: lo rechaza como error.','El COMMIT interno no llega a ejecutarse, así que nada se confirma.']],
+['T','Cargas cien mil socios y quieres confirmar cada mil. ¿Qué usas?','',['Una función con COMMIT dentro','Una función RETURNS void','Un procedimiento llamado con CALL suelto','Un disparador FOR EACH ROW'],2,['Una función no puede controlar la transacción.','Que no devuelva nada no le da control de COMMIT.','','Un disparador corre dentro de la sentencia que lo despertó y no puede confirmar.']],
+['P','CREATE FUNCTION contar() RETURNS void con BEGIN SELECT count(*) FROM pedido; END se crea sin errores, pero SELECT contar(); falla. ¿Por qué?','',['La sintaxis es inválida y el error aparece al llamar.','El SELECT suelto no tiene destino para su resultado; si no te interesa, existe PERFORM.','Una función void no puede consultar tablas.','Falta un COMMIT antes del END.'],1,['Si lo fuera, fallaría al crearla.','','Las funciones void consultan tablas sin problema.','Las funciones no usan COMMIT y ese no es el problema.']],
+['P','En anio_de(p int) quitas el IF NOT FOUND y llamas con un libro que no existe. ¿Qué devuelve?','',['Un error no data found','NULL, sin ningún aviso','0','Un error de ambigüedad'],1,['SELECT INTO no lanza error por no hallar fila.','','Una variable sin asignar no vale cero.','La ambigüedad depende del nombre del parámetro, no de esto.']]
+],[
+['P','BEGIN; UPDATE (ok); INSERT con libro inexistente (falla); INSERT correcto; COMMIT. ¿Qué contesta el COMMIT y qué queda?','',['COMMIT, con el UPDATE y el INSERT correcto guardados','COMMIT, con solo el UPDATE guardado','ROLLBACK, y no queda nada','ROLLBACK, pero el UPDATE sí queda'],2,['Tras el error, la transacción rechaza todo lo siguiente, aunque sea correcto.','Una vez abortada, el COMMIT ya no puede confirmar ni siquiera lo anterior.','','Si contesta ROLLBACK, lo anterior al error se deshace también.']],
+['P','BEGIN; UPDATE; SAVEPOINT s; INSERT (falla); ROLLBACK TO SAVEPOINT s; COMMIT. ¿Qué pasa?','',['ROLLBACK y no queda nada','COMMIT, y el UPDATE se pierde porque ROLLBACK TO deshace todo','COMMIT, y el UPDATE se conserva','COMMIT, y queda el UPDATE y el INSERT fallido'],2,['ROLLBACK TO deja viva la transacción, así que el COMMIT sí confirma.','ROLLBACK TO solo deshace lo posterior a la marca.','','Una sentencia que falló nunca deja efectos.']],
+['T','Sin BEGIN envías tres sentencias y la segunda falla. ¿Qué ocurre?','',['Se deshacen las tres.','Se pierde solo la segunda: cada sentencia se confirma por sí sola.','Nada queda hasta que mandes COMMIT.','La tercera es rechazada porque la transacción quedó abortada.'],1,['No hay transacción compartida que las una.','','Sin BEGIN, no hay COMMIT que esperar.','Sin BEGIN no hay transacción abierta que se pueda abortar.']],
+['T','Ningún préstamo debe apuntar a un libro inexistente. ¿Qué letra de ACID es y quién la cumple?','',['A, el gestor','C, el programa ayudado por las restricciones del esquema','I, el gestor','D, el gestor'],1,['Atomicidad habla de todo o nada, no de reglas de datos.','','Aislamiento habla de transacciones concurrentes.','Durabilidad habla de no perder lo confirmado.']]
+],[
+['P','En read committed A y B leen la multa de Bruno (2000). A escribe SET multa = 2500 y confirma; B escribe SET multa = 2300 y confirma. ¿Con cuánto queda y cómo se evita?','',['2800','2300; calculando en la sentencia: SET multa = multa + 300','2500','2300; cambiando a read uncommitted'],1,['Eso solo ocurriría si B hubiera sumado sobre el valor actualizado.','','B escribió después, así que el último valor es el suyo.','En PostgreSQL read uncommitted se comporta como read committed.']],
+['T','En PostgreSQL con repeatable read, ¿cuál anomalía todavía puede ocurrir?','',['Lectura sucia','Lectura no repetible','Fantasma','Anomalía de serialización'],3,['Nunca ocurre en PostgreSQL, ni en los niveles más bajos.','Repeatable read toma una sola instantánea para toda la transacción.','La misma instantánea impide que aparezcan filas nuevas.','']],
+['P','A cuenta los préstamos sin devolver (4), B inserta uno y confirma, y A cuenta de nuevo. ¿Qué cuenta A en read committed y en repeatable read?','',['4 y 4','5 y 4','5 y 5','4 y 5'],1,['Revisa cuántas instantáneas toma read committed: una por transacción o una por sentencia.','','Repeatable read usa la instantánea de la primera consulta durante toda la transacción.','El orden está invertido respecto a cómo trabaja cada nivel.']],
+['P','Nadie puede tener más de 2 préstamos sin devolver. A y B cuentan 1 para Andrea y cada una inserta una fila distinta. ¿Qué nivel evita que quede con 3?','',['Read committed','Repeatable read','Serializable, repitiendo la transacción entera si da 40001','Ninguno; hay que confirmar más rápido'],2,['Cada sesión ve el 1 y ninguna se entera de la otra.','Insertan filas distintas y no chocan, así que no se detecta nada.','','La velocidad no resuelve una anomalía de concurrencia.']]
+],[
+['T','Quieres impedir borrar el último libro de un autor. ¿Cómo lo haces?','',['BEFORE DELETE que cuenta los libros del autor','AFTER DELETE que cuenta los que quedan y hace RAISE EXCEPTION si son 0','AFTER DELETE que devuelve NULL','BEFORE DELETE que devuelve NEW'],1,['En un BEFORE la fila todavía existe y el recuento sale desfasado.','','En un AFTER lo que se devuelve se ignora.','En un DELETE no existe NEW.']],
+['P','Un BEFORE INSERT sobre socio devuelve NULL si el nombre viene en blanco. ¿Qué contesta el servidor?','',['ERROR','INSERT 0 0, sin error','INSERT 0 1','Un NOTICE y la fila se inserta'],1,['Devolver NULL no es lanzar una excepción.','','La fila no llega a guardarse.','Un NOTICE solo se emite con RAISE NOTICE, no con RETURN NULL.']],
+['T','Regla: todo taller tiene al menos un socio inscrito. Primero se crea el taller y luego se inscribe. ¿Cómo se implementa?','',['Disparador AFTER INSERT normal sobre taller','CONSTRAINT TRIGGER DEFERRABLE INITIALLY DEFERRED, que corre al COMMIT','BEFORE INSERT sobre taller','Un CHECK sobre taller'],1,['Se comprueba al instante, cuando aún no hay nadie inscrito, y falla siempre.','','También corre al instante, antes de poder inscribir a nadie.','Un CHECK mira solo la fila propia, no otras tablas.']],
+['P','En no_bajar_precio (BEFORE UPDATE de fila) pones RETURN NULL en vez de RETURN NEW. ¿Qué pasa?','',['Funciona igual.','Todos los UPDATE sobre producto se cancelan en silencio.','El CREATE TRIGGER da error.','Solo se cancelan los UPDATE que bajan el precio.'],1,['En un BEFORE, lo que devuelves es lo que se guarda.','','La función se crea sin problema; el efecto aparece al ejecutar.','El IF solo decide el RAISE; el RETURN corre siempre.']]
+]];
+var KEY='bd1quiz_v1',R={};
+try{R=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){R={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}}
+var app=document.getElementById('app');
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function stats(t){var a=0,k=0,n=0,tp={T:[0,0],P:[0,0]};Q[t].forEach(function(q,i){n++;var v=R[t+'-'+i];if(v!==undefined){a++;k+=v;tp[q[0]][0]++;tp[q[0]][1]+=v}});return{a:a,k:k,n:n,tp:tp}}
+function pc(k,a){return a?Math.round(100*k/a)+'%':'—'}
+function bar(p){var b=el('div','bar'),i=el('i');i.style.width=p+'%';b.appendChild(i);return b}
+function home(msg){
+  app.textContent='';
+  app.appendChild(el('h1',0,'Quiz · Base de Datos I'));
+  app.appendChild(el('p','mut','28 preguntas de análisis (teoría y práctica) en 7 temas. Si fallas, te explico qué está mal en esa opción sin darte la respuesta, y puedes volver a intentarlo.'));
+  var A=0,K=0,N=0,T=[0,0],P=[0,0];
+  for(var t=0;t<7;t++){var s=stats(t);A+=s.a;K+=s.k;N+=s.n;T[0]+=s.tp.T[0];T[1]+=s.tp.T[1];P[0]+=s.tp.P[0];P[1]+=s.tp.P[1]}
+  var c=el('div','card');
+  if(msg){c.appendChild(el('p','',msg))}
+  var r=el('div','row');r.appendChild(el('h2',0,'Mi avance total'));r.appendChild(el('span','pct',pc(K,A)));c.appendChild(r);
+  c.appendChild(bar(A?100*K/A:0));
+  c.appendChild(el('p','mut',K+' correctas de '+A+' respondidas · '+(N-A)+' pendientes'));
+  var g=el('div','grid');
+  [['Teoría',T],['Práctica',P]].forEach(function(x){var d=el('div','stat');d.appendChild(el('div','mut',x[0]));d.appendChild(el('div','pct',pc(x[1][1],x[1][0])));d.appendChild(el('div','mut',x[1][1]+'/'+x[1][0]));g.appendChild(d)});
+  c.appendChild(g);
+  var b=el('button','p','Todas seguidas (28)');b.style.marginTop='14px';b.onclick=function(){run(allQ())};c.appendChild(b);
+  var z=el('button','','Reiniciar progreso');z.style.cssText='margin:14px 0 0 8px';z.onclick=function(){if(z.dataset.s){R={};save();home('Progreso reiniciado.')}else{z.dataset.s=1;z.textContent='¿Seguro? Toca otra vez'}};c.appendChild(z);
+  app.appendChild(c);
+  app.appendChild(el('h2',0,'Por tema'));
+  for(t=0;t<7;t++)(function(t){var s=stats(t),d=el('div','card'),r=el('div','row'),l=el('div');
+    l.appendChild(el('h2',0,(t+1)+'. '+TOP[t]));l.appendChild(el('div','mut',s.a+' de '+s.n+' respondidas · '+s.k+' correctas'));
+    r.appendChild(l);r.appendChild(el('span','pct',pc(s.k,s.a)));d.appendChild(r);d.appendChild(bar(s.a?100*s.k/s.a:0));
+    var b=el('button','p',s.a?'Repetir tema':'Empezar tema');b.style.marginTop='12px';b.onclick=function(){run(Q[t].map(function(_,i){return[t,i]}))};d.appendChild(b);app.appendChild(d)})(t);
+  window.scrollTo(0,0)
+}
+function allQ(){var a=[];Q.forEach(function(L,t){L.forEach(function(_,i){a.push([t,i])})});return a}
+function run(list){var pos=0;
+  function show(){
+    if(pos>=list.length){home('¡Terminaste! Aquí está tu avance:');return}
+    var t=list[pos][0],i=list[pos][1],q=Q[t][i],key=t+'-'+i,tried=false,solved=false;
+    var ord=[0,1,2,3].sort(function(){return Math.random()-.5});
+    app.textContent='';
+    var top=el('div','row');top.appendChild(el('span','mut','Pregunta '+(pos+1)+' de '+list.length));
+    var x=el('button','','Salir y ver avance');x.onclick=function(){home()};top.appendChild(x);app.appendChild(top);
+    app.appendChild(bar(100*pos/list.length));
+    var c=el('div','card'),tg=el('div');tg.appendChild(el('span','tag',TOP[t]));tg.appendChild(el('span','tag',q[0]=='T'?'Teoría':'Práctica'));c.appendChild(tg);
+    c.appendChild(el('p','',q[1]));
+    var fb=el('div'),nx=el('button','p','Siguiente');nx.style.cssText='display:none;margin-top:12px';
+    nx.onclick=function(){pos++;show()};
+    ord.forEach(function(o,k){var txt=q[3][o],m=txt.charAt(0)=='§';if(m)txt=txt.slice(1);
+      var b=el('button','opt'+(m?' m':''));b.appendChild(el('b','',String.fromCharCode(65+k)+')'));b.appendChild(el('span','',txt));
+      b.onclick=function(){
+        if(solved||b.disabled)return;
+        if(!tried){tried=true;R[key]=(o==q[4])?1:0;save()}
+        fb.textContent='';
+        if(o==q[4]){solved=true;b.classList.add('good');
+          var f=el('div','fb ok','✅ ¡Excelente!'+(R[key]?'':' (esta vez no cuenta como acierto porque fue tu segundo intento)'));fb.appendChild(f);nx.textContent=pos==list.length-1?'Ver resultados':'Siguiente';
+        }else{b.classList.add('bad');b.disabled=true;
+          fb.appendChild(el('div','fb no','❌ Incorrecto. '+q[5][o]+' Intenta con otra opción.'));nx.textContent='Saltar y seguir'}
+        nx.style.display='inline-block'};
+      c.appendChild(b)});
+    if(q[2])c.insertBefore(el('pre','',q[2]),c.children[2]);
+    c.appendChild(fb);c.appendChild(nx);app.appendChild(c);window.scrollTo(0,0)}
+  show()}
+home();
+</script></body></html>
