@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapeo de Esquemas Relacionales · Claves y Políticas de Borrado</title>
+<style>
+  :root{
+    --bg:#f5f8fc;
+    --bg-alt:#eef3fa;
+    --surface:#ffffff;
+    --border:#d7e2f0;
+    --ink:#10233f;
+    --ink-soft:#3d5677;
+    --ink-faint:#7189a8;
+    --blue-900:#0b1f3a;
+    --blue-800:#12305a;
+    --blue-700:#17427a;
+    --blue-600:#1f5aa8;
+    --blue-500:#2f74c9;
+    --blue-400:#5b95dd;
+    --blue-100:#dbe9fb;
+    --accent:#0e7c86;
+    --danger:#b4442e;
+    --danger-bg:#fbe9e5;
+    --warn:#946f1a;
+    --warn-bg:#faf1dd;
+    --ok:#1f7a4d;
+    --ok-bg:#e4f4ea;
+    --code-bg:#0c1a2e;
+    --code-ink:#d9e6fb;
+    --code-key:#7fb2f0;
+    --code-str:#8fd0a1;
+    --code-com:#5c7396;
+    --code-op:#e8b06b;
+    --radius:10px;
+    --serif: "Source Serif Pro", Georgia, serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;}
+  a{color:var(--blue-600);}
+  h1,h2,h3,h4{
+    font-family:var(--sans);
+    color:var(--blue-900);
+    line-height:1.2;
+    margin:0 0 .6em 0;
+    letter-spacing:-0.01em;
+  }
+  p{margin:0 0 1em 0;color:var(--ink-soft);}
+  ul,ol{color:var(--ink-soft);}
+  .container{
+    max-width:1080px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+
+  /* ---------- HEADER / NAV ---------- */
+  header.site-header{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 0;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    color:var(--blue-900);
+    font-size:1.05rem;
+  }
+  .brand-mark{
+    width:34px;height:34px;
+    border-radius:8px;
+    background:linear-gradient(155deg,var(--blue-700),var(--blue-500));
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:var(--mono);font-size:.8rem;font-weight:700;
+    flex-shrink:0;
+  }
+  .brand small{
+    display:block;
+    font-weight:400;
+    font-size:.68rem;
+    color:var(--ink-faint);
+    letter-spacing:.02em;
+  }
+  nav.main-nav ul{
+    list-style:none;
+    display:flex;
+    gap:4px;
+    margin:0;padding:0;
+  }
+  nav.main-nav a{
+    display:block;
+    padding:8px 14px;
+    border-radius:7px;
+    color:var(--ink-soft);
+    text-decoration:none;
+    font-size:.9rem;
+    font-weight:500;
+    transition:background .15s ease, color .15s ease;
+  }
+  nav.main-nav a:hover{background:var(--blue-100);color:var(--blue-800);}
+
+  .menu-toggle{
+    display:none;
+    background:none;
+    border:1px solid var(--border);
+    border-radius:8px;
+    width:40px;height:40px;
+    align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .menu-toggle span, .menu-toggle span::before, .menu-toggle span::after{
+    content:"";
+    display:block;
+    width:18px;height:2px;
+    background:var(--blue-900);
+    position:relative;
+    transition:transform .2s ease, opacity .2s ease;
+  }
+  .menu-toggle span::before{position:absolute;top:-6px;}
+  .menu-toggle span::after{position:absolute;top:6px;}
+
+  @media (max-width:820px){
+    nav.main-nav{
+      position:absolute;
+      top:100%;left:0;right:0;
+      background:#fff;
+      border-bottom:1px solid var(--border);
+      box-shadow:0 12px 24px -12px rgba(11,31,58,.2);
+      max-height:0;
+      overflow:hidden;
+      transition:max-height .25s ease;
+    }
+    nav.main-nav.open{max-height:400px;}
+    nav.main-nav ul{flex-direction:column;padding:10px 24px 18px;gap:2px;}
+    nav.main-nav a{padding:10px 8px;}
+    .menu-toggle{display:flex;}
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(47,116,201,.18), transparent 60%),
+      linear-gradient(180deg,var(--blue-900) 0%, var(--blue-800) 100%);
+    color:#eaf1fc;
+    padding:64px 0 56px;
+  }
+  .hero .eyebrow{
+    color:var(--blue-400);
+    font-family:var(--mono);
+    font-size:.78rem;
+    margin-bottom:14px;
+  }
+  .hero h1{
+    color:#fff;
+    font-size:clamp(1.9rem,4.4vw,2.9rem);
+    max-width:16ch;
+  }
+  .hero p.lead{
+    color:#b7cbe8;
+    max-width:60ch;
+    font-size:1.05rem;
+  }
+  .hero-diagram{
+    margin-top:36px;
+    display:flex;
+    gap:0;
+    align-items:center;
+    flex-wrap:wrap;
+    font-family:var(--mono);
+    font-size:.82rem;
+  }
+  .hero-box{
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:8px;
+    padding:12px 16px;
+    color:#dce9fb;
+  }
+  .hero-box b{color:#fff;display:block;font-size:.9rem;margin-bottom:2px;}
+  .hero-arrow{
+    color:var(--blue-400);
+    padding:0 14px;
+    font-size:1.1rem;
+  }
+
+  /* ---------- MAIN / SECTIONS ---------- */
+  main{display:block;}
+  section{
+    padding:56px 0;
+    border-bottom:1px solid var(--border);
+  }
+  section:last-of-type{border-bottom:none;}
+  .section-tag{
+    font-family:var(--mono);
+    font-size:.75rem;
+    color:var(--blue-500);
+    background:var(--blue-100);
+    display:inline-block;
+    padding:3px 10px;
+    border-radius:20px;
+    margin-bottom:12px;
+  }
+  .section-head{
+    max-width:70ch;
+    margin-bottom:32px;
+  }
+  .section-head h2{font-size:clamp(1.4rem,2.6vw,1.9rem);}
+  .section-head p{font-size:1rem;}
+
+  .two-col{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+  }
+  @media (max-width:760px){ .two-col{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px 24px;
+  }
+  .card h3{
+    font-size:1.05rem;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .card h3 .chip{
+    font-family:var(--mono);
+    font-size:.7rem;
+    background:var(--blue-900);
+    color:#fff;
+    padding:2px 8px;
+    border-radius:5px;
+    letter-spacing:.03em;
+  }
+  .card ul{padding-left:1.2em;margin:0;}
+  .card li{margin-bottom:6px;font-size:.94rem;}
+
+  /* ---------- CODE BLOCKS ---------- */
+  .code-block{
+    background:var(--code-bg);
+    color:var(--code-ink);
+    border-radius:var(--radius);
+    padding:0;
+    overflow:hidden;
+    border:1px solid #16294a;
+    margin:18px 0;
+  }
+  .code-block .code-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 16px;
+    background:#0a1626;
+    border-bottom:1px solid #16294a;
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:#7fa1cf;
+  }
+  .code-head .dot{width:9px;height:9px;border-radius:50%;background:#33507a;}
+  .code-block pre{
+    margin:0;
+    padding:18px 20px;
+    overflow-x:auto;
+    font-family:var(--mono);
+    font-size:.85rem;
+    line-height:1.65;
+  }
+  .code-block code{font-family:var(--mono);}
+  .tk-key{color:var(--code-key);font-weight:600;}
+  .tk-str{color:var(--code-str);}
+  .tk-com{color:var(--code-com);font-style:italic;}
+  .tk-op{color:var(--code-op);}
+
+  /* ---------- KEYS SECTION VISUAL ---------- */
+  .table-mock{
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:var(--surface);
+  }
+  .table-mock .t-title{
+    background:var(--blue-900);
+    color:#fff;
+    font-family:var(--mono);
+    font-size:.82rem;
+    padding:10px 14px;
+  }
+  .table-mock table{width:100%;border-collapse:collapse;font-size:.86rem;}
+  .table-mock th{
+    text-align:left;
+    background:var(--bg-alt);
+    color:var(--ink-faint);
+    font-weight:600;
+    padding:8px 14px;
+    font-size:.72rem;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  .table-mock td{
+    padding:9px 14px;
+    border-top:1px solid var(--border);
+    font-family:var(--mono);
+    color:var(--ink);
+  }
+  .badge-pk{
+    display:inline-block;
+    background:var(--blue-900);
+    color:#fff;
+    font-family:var(--mono);
+    font-size:.65rem;
+    padding:1px 6px;
+    border-radius:4px;
+    margin-right:6px;
+  }
+  .badge-fk{
+    display:inline-block;
+    background:var(--accent);
+    color:#fff;
+    font-family:var(--mono);
+    font-size:.65rem;
+    padding:1px 6px;
+    border-radius:4px;
+    margin-right:6px;
+  }
+
+  /* ---------- POLICIES COMPARATIVE TABLE ---------- */
+  .policy-tabs{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  .policy-tab{
+    font-family:var(--mono);
+    font-size:.82rem;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--ink-soft);
+    padding:9px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .policy-tab:hover{border-color:var(--blue-400);}
+  .policy-tab.active{
+    background:var(--blue-800);
+    border-color:var(--blue-800);
+    color:#fff;
+  }
+  .policy-panel{
+    display:none;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:24px;
+  }
+  .policy-panel.active{display:block;}
+  .policy-panel .p-when{
+    margin-top:14px;
+    padding:12px 14px;
+    border-radius:8px;
+    font-size:.9rem;
+  }
+  .p-when.ok{background:var(--ok-bg);color:#155c37;}
+  .p-when.warn{background:var(--warn-bg);color:#6e5310;}
+  .p-when.danger{background:var(--danger-bg);color:#8a331f;}
+
+  .compare-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:28px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    font-size:.88rem;
+  }
+  .compare-table th{
+    text-align:left;
+    background:var(--blue-900);
+    color:#fff;
+    padding:12px 16px;
+    font-weight:600;
+    font-size:.8rem;
+  }
+  .compare-table td{
+    padding:12px 16px;
+    border-top:1px solid var(--border);
+    color:var(--ink-soft);
+    vertical-align:top;
+  }
+  .compare-table tr:hover td{background:var(--bg-alt);}
+  .compare-table code{
+    font-family:var(--mono);
+    background:var(--blue-100);
+    color:var(--blue-800);
+    padding:1px 6px;
+    border-radius:4px;
+    font-size:.82rem;
+  }
+
+  /* ---------- CASE STUDY / SCHEMA ---------- */
+  .schema-diagram{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    margin:24px 0 8px;
+  }
+  .schema-arrow-label{
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:var(--ink-faint);
+    text-align:center;
+    min-width:120px;
+  }
+  .schema-arrow-label .arrow{
+    color:var(--blue-500);
+    font-size:1.3rem;
+    display:block;
+    margin-bottom:2px;
+  }
+
+  /* ---------- SIMULATOR ---------- */
+  .simulator{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:26px;
+  }
+  .sim-controls{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom:24px;
+  }
+  .sim-controls label{
+    font-size:.88rem;
+    font-weight:600;
+    color:var(--blue-900);
+  }
+  select#policySelect{
+    font-family:var(--sans);
+    font-size:.92rem;
+    padding:9px 14px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:#fff;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  button#runDelete{
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:.9rem;
+    background:var(--blue-700);
+    color:#fff;
+    border:none;
+    padding:10px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  button#runDelete:hover{background:var(--blue-600);}
+  button#resetSim{
+    font-family:var(--sans);
+    font-size:.85rem;
+    background:none;
+    border:1px solid var(--border);
+    color:var(--ink-faint);
+    padding:9px 14px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  button#resetSim:hover{border-color:var(--blue-400);color:var(--blue-600);}
+
+  .sim-stage{
+    display:grid;
+    grid-template-columns:1fr auto 1.4fr;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width:760px){
+    .sim-stage{grid-template-columns:1fr;}
+    .sim-connector{display:none;}
+  }
+  .sim-connector{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--mono);
+    color:var(--blue-400);
+    font-size:1.4rem;
+    padding-top:40px;
+  }
+  .sim-parent, .sim-children{
+    border:1px solid var(--border);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .sim-parent .sh, .sim-children .sh{
+    background:var(--blue-900);
+    color:#fff;
+    font-family:var(--mono);
+    font-size:.75rem;
+    padding:8px 12px;
+  }
+  .sim-row{
+    padding:10px 12px;
+    border-top:1px solid var(--border);
+    font-family:var(--mono);
+    font-size:.82rem;
+    background:#fff;
+    transition:all .35s ease;
+  }
+  .sim-row.parent-row{
+    background:var(--blue-100);
+    font-weight:600;
+    color:var(--blue-900);
+  }
+  .sim-row.affected{
+    transform:translateX(4px);
+  }
+  .sim-row.deleted{
+    background:var(--danger-bg);
+    color:#8a331f;
+    text-decoration:line-through;
+    opacity:.6;
+  }
+  .sim-row.nulled{
+    background:var(--warn-bg);
+    color:#6e5310;
+  }
+  .sim-row.blocked{
+    background:var(--danger-bg);
+    color:#8a331f;
+    font-weight:600;
+  }
+  .sim-log{
+    margin-top:20px;
+    background:var(--code-bg);
+    color:var(--code-ink);
+    border-radius:8px;
+    padding:14px 16px;
+    font-family:var(--mono);
+    font-size:.82rem;
+    min-height:52px;
+    line-height:1.6;
+  }
+  .sim-log .l-prefix{color:var(--blue-400);}
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    background:var(--blue-900);
+    color:#9db3d6;
+    padding:36px 0;
+    font-size:.85rem;
+  }
+  footer .container{
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+  }
+  footer a{color:#c6d8f2;}
+
+  .visually-hidden{
+    position:absolute;width:1px;height:1px;
+    overflow:hidden;clip:rect(0,0,0,0);
+    white-space:nowrap;
+  }
+
+  :focus-visible{
+    outline:2px solid var(--blue-500);
+    outline-offset:2px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; scroll-behavior:auto !important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-bar">
+    <div class="brand">
+      <div class="brand-mark">ER</div>
+      <div>
+        Mapeo Relacional
+        <small>Claves &amp; Políticas de Borrado</small>
+      </div>
+    </div>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú de navegación">
+      <span></span>
+    </button>
+    <nav class="main-nav" id="mainNav">
+      <ul>
+        <li><a href="#intro">Introducción</a></li>
+        <li><a href="#claves">Claves</a></li>
+        <li><a href="#politicas">Políticas</a></li>
+        <li><a href="#caso">Caso de estudio</a></li>
+        <li><a href="#simulador">Simulador</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="container">
+      <p class="eyebrow">// diseño físico de bases de datos</p>
+      <h1>Mapeo de Esquemas Relacionales: Claves y Políticas de Borrado</h1>
+      <p class="lead">Cómo un modelo Entidad-Relación se traduce en tablas, claves primarias, claves foráneas y reglas de integridad referencial listas para producción.</p>
+      <div class="hero-diagram">
+        <div class="hero-box"><b>Modelo E-R</b>Entidades y relaciones</div>
+        <div class="hero-arrow">→</div>
+        <div class="hero-box"><b>Esquema Relacional</b>Tablas, PK y FK</div>
+        <div class="hero-arrow">→</div>
+        <div class="hero-box"><b>SQL DDL</b>CREATE TABLE ...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. INTRODUCCIÓN -->
+  <section id="intro">
+    <div class="container">
+      <span class="section-tag">01 · Fundamentos</span>
+      <div class="section-head">
+        <h2>¿Qué es el mapeo relacional?</h2>
+        <p>Es el proceso de traducir un modelo conceptual (entidades, atributos y relaciones) en un esquema físico compuesto por tablas, columnas y restricciones que un motor de bases de datos puede ejecutar.</p>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Dónde ocurre en el diseño</h3>
+          <p style="margin-bottom:0">El mapeo relacional se ubica en la <strong>fase de diseño físico</strong>, justo después del diseño conceptual (modelo E-R) y el diseño lógico. Es aquí donde los artefactos de diseño —diagramas E-R, diccionarios de datos, reglas de negocio— se convierten en un artefacto ejecutable: el <strong>esquema relacional</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Por qué importa</h3>
+          <ul>
+            <li>Define cómo se garantiza la unicidad de cada fila.</li>
+            <li>Establece cómo se conectan las tablas entre sí.</li>
+            <li>Determina qué ocurre cuando se borran o modifican datos relacionados.</li>
+            <li>Es la base de la integridad de todo el sistema.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CLAVES -->
+  <section id="claves">
+    <div class="container">
+      <span class="section-tag">02 · Claves</span>
+      <div class="section-head">
+        <h2>Clave Primaria y Clave Foránea</h2>
+        <p>Las claves son el mecanismo mediante el cual las tablas identifican sus filas de forma única y se relacionan entre sí.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3><span class="chip">PK</span> Clave Primaria</h3>
+          <p>Es la columna (o conjunto de columnas) que identifica de forma única cada fila de una tabla. Ninguna otra fila puede repetir su valor.</p>
+          <ul>
+            <li><code>NOT NULL</code>: una PK nunca puede quedar vacía.</li>
+            <li><code>UNIQUE</code>: no puede haber dos filas con el mismo valor de PK.</li>
+            <li>Suele implementarse como un identificador autoincremental (<em>surrogate key</em>).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="chip" style="background:var(--accent)">FK</span> Clave Foránea</h3>
+          <p>Es una columna que apunta a la clave primaria de otra tabla (o de la misma). Su función es asegurar la <strong>integridad referencial</strong>: todo valor de FK debe existir como PK en la tabla referenciada, o ser nulo.</p>
+          <ul>
+            <li>Materializa una relación del modelo E-R en el esquema físico.</li>
+            <li>Impide "huérfanos": filas hijas que apunten a un padre inexistente.</li>
+            <li>Define, junto a las políticas de borrado, qué ocurre en cascada.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="table-mock" style="margin-top:24px">
+        <div class="t-title">clientes</div>
+        <table>
+          <thead>
+            <tr><th>Columna</th><th>Tipo</th><th>Restricción</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="badge-pk">PK</span>id_cliente</td><td>INT</td><td>NOT NULL, UNIQUE, AUTO_INCREMENT</td></tr>
+            <tr><td>nombre</td><td>VARCHAR(100)</td><td>NOT NULL</td></tr>
+            <tr><td>correo</td><td>VARCHAR(150)</td><td>UNIQUE</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-block">
+        <div class="code-head"><span class="dot"></span> definicion_claves.sql</div>
+        <pre><code><span class="tk-com">-- Clave primaria: identifica de forma única cada cliente</span>
+<span class="tk-key">CREATE TABLE</span> clientes (
+    id_cliente   <span class="tk-key">INT</span> <span class="tk-op">AUTO_INCREMENT</span> <span class="tk-op">PRIMARY KEY</span>,   <span class="tk-com">-- NOT NULL + UNIQUE implícitos</span>
+    nombre       <span class="tk-key">VARCHAR</span>(<span class="tk-str">100</span>) <span class="tk-op">NOT NULL</span>,
+    correo       <span class="tk-key">VARCHAR</span>(<span class="tk-str">150</span>) <span class="tk-op">UNIQUE</span>
+);
+
+<span class="tk-com">-- Clave foránea: referencia a la PK de "clientes"</span>
+<span class="tk-key">CREATE TABLE</span> pedidos (
+    id_pedido    <span class="tk-key">INT</span> <span class="tk-op">AUTO_INCREMENT</span> <span class="tk-op">PRIMARY KEY</span>,
+    id_cliente   <span class="tk-key">INT</span>,
+    <span class="tk-op">FOREIGN KEY</span> (id_cliente) <span class="tk-op">REFERENCES</span> clientes(id_cliente)
+);</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. POLÍTICAS DE BORRADO -->
+  <section id="politicas">
+    <div class="container">
+      <span class="section-tag">03 · Integridad referencial</span>
+      <div class="section-head">
+        <h2>Políticas de borrado (Referential Actions)</h2>
+        <p>Cuando se elimina una fila "padre", la base de datos necesita saber qué hacer con las filas "hijas" que la referencian. Esto se define con <code style="font-family:var(--mono);background:var(--blue-100);color:var(--blue-800);padding:1px 6px;border-radius:4px">ON DELETE</code>.</p>
+      </div>
+
+      <div class="policy-tabs" role="tablist" aria-label="Políticas de borrado">
+        <button class="policy-tab active" data-policy="cascade" role="tab" aria-selected="true">ON DELETE CASCADE</button>
+        <button class="policy-tab" data-policy="setnull" role="tab" aria-selected="false">ON DELETE SET NULL</button>
+        <button class="policy-tab" data-policy="restrict" role="tab" aria-selected="false">ON DELETE RESTRICT / NO ACTION</button>
+      </div>
+
+      <div class="policy-panel active" data-panel="cascade">
+        <h3 style="margin-top:0">CASCADE</h3>
+        <p>Al eliminar la fila padre, el motor elimina automáticamente todas las filas hijas que la referencian. La eliminación se "propaga en cascada".</p>
+        <div class="code-block" style="margin-bottom:0">
+          <div class="code-head"><span class="dot"></span> cascade.sql</div>
+          <pre><code><span class="tk-key">FOREIGN KEY</span> (id_cliente) <span class="tk-op">REFERENCES</span> clientes(id_cliente)
+    <span class="tk-op">ON DELETE CASCADE</span>;</code></pre>
+        </div>
+        <div class="p-when danger">Úsala cuando el hijo <strong>no tiene sentido sin el padre</strong>: por ejemplo, los ítems de un pedido dejan de existir si el pedido se elimina.</div>
+      </div>
+
+      <div class="policy-panel" data-panel="setnull">
+        <h3 style="margin-top:0">SET NULL</h3>
+        <p>Al eliminar la fila padre, la FK de las filas hijas se pone en <code style="font-family:var(--mono);background:var(--blue-100);color:var(--blue-800);padding:1px 6px;border-radius:4px">NULL</code>. Los hijos siguen existiendo, pero quedan "sin padre".</p>
+        <div class="code-block" style="margin-bottom:0">
+          <div class="code-head"><span class="dot"></span> set_null.sql</div>
+          <pre><code><span class="tk-key">FOREIGN KEY</span> (id_cliente) <span class="tk-op">REFERENCES</span> clientes(id_cliente)
+    <span class="tk-op">ON DELETE SET NULL</span>;</code></pre>
+        </div>
+        <div class="p-when warn">Úsala cuando el hijo <strong>tiene valor propio</strong> aunque el padre desaparezca. Requiere que la columna FK acepte NULL. Ejemplo: un pedido puede conservarse aunque se borre el vendedor asignado.</div>
+      </div>
+
+      <div class="policy-panel" data-panel="restrict">
+        <h3 style="margin-top:0">RESTRICT / NO ACTION</h3>
+        <p>El motor <strong>impide la eliminación</strong> del padre mientras existan hijos que lo referencien. La operación de borrado falla con un error.</p>
+        <div class="code-block" style="margin-bottom:0">
+          <div class="code-head"><span class="dot"></span> restrict.sql</div>
+          <pre><code><span class="tk-key">FOREIGN KEY</span> (id_cliente) <span class="tk-op">REFERENCES</span> clientes(id_cliente)
+    <span class="tk-op">ON DELETE RESTRICT</span>;</code></pre>
+        </div>
+        <div class="p-when ok">Úsala cuando borrar el padre <strong>sin revisar antes</strong> los hijos sería peligroso: por ejemplo, no permitir borrar un cliente si aún tiene facturas pendientes.</div>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Política</th>
+            <th>Efecto en los hijos</th>
+            <th>Cuándo usarla</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>CASCADE</code></td>
+            <td>Se eliminan junto con el padre</td>
+            <td>Dependencia total: el hijo no tiene sentido sin el padre (detalle_pedido, comentarios de un post).</td>
+          </tr>
+          <tr>
+            <td><code>SET NULL</code></td>
+            <td>La FK queda en NULL, la fila permanece</td>
+            <td>Relación opcional: el hijo puede existir sin padre (pedido sin vendedor asignado).</td>
+          </tr>
+          <tr>
+            <td><code>RESTRICT / NO ACTION</code></td>
+            <td>Se bloquea el DELETE del padre</td>
+            <td>Se requiere control manual antes de borrar (clientes con historial financiero).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. CASO DE ESTUDIO -->
+  <section id="caso">
+    <div class="container">
+      <span class="section-tag">04 · Caso de estudio</span>
+      <div class="section-head">
+        <h2>Sistema de tienda: Clientes y Pedidos</h2>
+        <p>Un escenario típico de comercio electrónico: un cliente puede realizar muchos pedidos, y cada pedido pertenece a un único cliente.</p>
+      </div>
+
+      <div class="schema-diagram">
+        <div class="table-mock" style="flex:1;min-width:240px">
+          <div class="t-title">clientes</div>
+          <table>
+            <tbody>
+              <tr><td><span class="badge-pk">PK</span>id_cliente</td></tr>
+              <tr><td>nombre</td></tr>
+              <tr><td>correo</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="schema-arrow-label"><span class="arrow">1 —— N</span>un cliente tiene varios pedidos</div>
+        <div class="table-mock" style="flex:1;min-width:240px">
+          <div class="t-title">pedidos</div>
+          <table>
+            <tbody>
+              <tr><td><span class="badge-pk">PK</span>id_pedido</td></tr>
+              <tr><td><span class="badge-fk">FK</span>id_cliente</td></tr>
+              <tr><td>fecha_pedido</td></tr>
+              <tr><td>total</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-head"><span class="dot"></span> tienda_schema.sql</div>
+        <pre><code><span class="tk-com">-- Tabla padre: cada cliente es único, identificado por id_cliente (PK)</span>
+<span class="tk-key">CREATE TABLE</span> clientes (
+    id_cliente     <span class="tk-key">INT</span> <span class="tk-op">AUTO_INCREMENT</span>,
+    nombre         <span class="tk-key">VARCHAR</span>(<span class="tk-str">100</span>) <span class="tk-op">NOT NULL</span>,
+    correo         <span class="tk-key">VARCHAR</span>(<span class="tk-str">150</span>) <span class="tk-op">NOT NULL</span> <span class="tk-op">UNIQUE</span>,
+    <span class="tk-op">PRIMARY KEY</span> (id_cliente)
+);
+
+<span class="tk-com">-- Tabla hija: cada pedido pertenece a un cliente</span>
+<span class="tk-key">CREATE TABLE</span> pedidos (
+    id_pedido      <span class="tk-key">INT</span> <span class="tk-op">AUTO_INCREMENT</span>,
+    id_cliente     <span class="tk-key">INT</span> <span class="tk-op">NOT NULL</span>,             <span class="tk-com">-- FK obligatoria: todo pedido requiere un cliente</span>
+    fecha_pedido   <span class="tk-key">DATE</span> <span class="tk-op">NOT NULL</span>,
+    total          <span class="tk-key">DECIMAL</span>(<span class="tk-str">10</span>,<span class="tk-str">2</span>) <span class="tk-op">NOT NULL DEFAULT</span> <span class="tk-str">0.00</span>,
+
+    <span class="tk-op">PRIMARY KEY</span> (id_pedido),
+
+    <span class="tk-com">-- La FK asegura que id_cliente exista siempre en la tabla clientes</span>
+    <span class="tk-op">FOREIGN KEY</span> (id_cliente)
+        <span class="tk-op">REFERENCES</span> clientes(id_cliente)
+        <span class="tk-op">ON DELETE CASCADE</span>    <span class="tk-com">-- si se borra el cliente, se borran sus pedidos</span>
+        <span class="tk-op">ON UPDATE CASCADE</span>    <span class="tk-com">-- si cambia el id_cliente, se propaga el cambio</span>
+);</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. SIMULADOR -->
+  <section id="simulador">
+    <div class="container">
+      <span class="section-tag">05 · Práctica</span>
+      <div class="section-head">
+        <h2>Simulador de políticas de borrado</h2>
+        <p>Elige una política y ejecuta el borrado del cliente <strong>#101</strong> para ver cómo reacciona la tabla <code style="font-family:var(--mono);background:var(--blue-100);color:var(--blue-800);padding:1px 6px;border-radius:4px">pedidos</code>.</p>
+      </div>
+
+      <div class="simulator">
+        <div class="sim-controls">
+          <label for="policySelect">Política ON DELETE:</label>
+          <select id="policySelect">
+            <option value="cascade">CASCADE</option>
+            <option value="setnull">SET NULL</option>
+            <option value="restrict">RESTRICT</option>
+          </select>
+          <button id="runDelete" type="button">Ejecutar DELETE sobre cliente #101</button>
+          <button id="resetSim" type="button">Reiniciar</button>
+        </div>
+
+        <div class="sim-stage">
+          <div class="sim-parent">
+            <div class="sh">TABLA clientes</div>
+            <div class="sim-row parent-row" id="parentRow">#101 · María Fonseca</div>
+          </div>
+          <div class="sim-connector">→</div>
+          <div class="sim-children">
+            <div class="sh">TABLA pedidos</div>
+            <div class="sim-row" id="childRow1">#5001 · id_cliente = 101 · $84.00</div>
+            <div class="sim-row" id="childRow2">#5002 · id_cliente = 101 · $19.50</div>
+            <div class="sim-row" id="childRow3">#5003 · id_cliente = 101 · $132.90</div>
+          </div>
+        </div>
+
+        <div class="sim-log" id="simLog"><span class="l-prefix">&gt;</span> Selecciona una política y presiona "Ejecutar DELETE" para simular.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div>Mapeo de Esquemas Relacionales — Material didáctico de bases de datos.</div>
+    <div><a href="#intro">Volver arriba ↑</a></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- MENÚ RESPONSIVE ---------- */
+  var menuToggle = document.getElementById('menuToggle');
+  var mainNav = document.getElementById('mainNav');
+
+  menuToggle.addEventListener('click', function(){
+    var isOpen = mainNav.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+
+  mainNav.querySelectorAll('a').forEach(function(link){
+    link.addEventListener('click', function(){
+      mainNav.classList.remove('open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+  /* ---------- TABS DE POLÍTICAS ---------- */
+  var tabs = document.querySelectorAll('.policy-tab');
+  var panels = document.querySelectorAll('.policy-panel');
+
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      var target = tab.getAttribute('data-policy');
+
+      tabs.forEach(function(t){
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+      });
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected', 'true');
+
+      panels.forEach(function(p){
+        p.classList.toggle('active', p.getAttribute('data-panel') === target);
+      });
+    });
+  });
+
+  /* ---------- SIMULADOR INTERACTIVO ---------- */
+  var policySelect = document.getElementById('policySelect');
+  var runBtn = document.getElementById('runDelete');
+  var resetBtn = document.getElementById('resetSim');
+  var log = document.getElementById('simLog');
+  var parentRow = document.getElementById('parentRow');
+  var childRows = [
+    document.getElementById('childRow1'),
+    document.getElementById('childRow2'),
+    document.getElementById('childRow3')
+  ];
+
+  var childOriginal = childRows.map(function(r){ return r.textContent; });
+
+  function resetSimulation(){
+    parentRow.classList.remove('deleted');
+    parentRow.textContent = '#101 · María Fonseca';
+    childRows.forEach(function(row, i){
+      row.className = 'sim-row';
+      row.textContent = childOriginal[i];
+    });
+    log.innerHTML = '<span class="l-prefix">&gt;</span> Selecciona una política y presiona "Ejecutar DELETE" para simular.';
+  }
+
+  function writeLog(lines){
+    log.innerHTML = lines.map(function(l){
+      return '<span class="l-prefix">&gt;</span> ' + l;
+    }).join('<br>');
+  }
+
+  function runSimulation(){
+    var policy = policySelect.value;
+    resetSimulation();
+
+    if(policy === 'cascade'){
+      parentRow.classList.add('deleted');
+      childRows.forEach(function(row){
+        row.classList.add('affected');
+        setTimeout(function(){
+          row.classList.add('deleted');
+        }, 150);
+      });
+      writeLog([
+        'DELETE FROM clientes WHERE id_cliente = 101;',
+        'ON DELETE CASCADE detectado.',
+        '3 fila(s) de "pedidos" eliminadas automáticamente.',
+        'Resultado: cliente y sus 3 pedidos ya no existen.'
+      ]);
+    }
+
+    if(policy === 'setnull'){
+      parentRow.classList.add('deleted');
+      childRows.forEach(function(row, i){
+        row.classList.add('affected');
+        setTimeout(function(){
+          row.classList.add('nulled');
+          row.textContent = row.textContent.replace('id_cliente = 101', 'id_cliente = NULL');
+        }, 150);
+      });
+      writeLog([
+        'DELETE FROM clientes WHERE id_cliente = 101;',
+        'ON DELETE SET NULL detectado.',
+        '3 fila(s) de "pedidos" conservadas con id_cliente = NULL.',
+        'Resultado: los pedidos ya no tienen cliente asociado.'
+      ]);
+    }
+
+    if(policy === 'restrict'){
+      parentRow.classList.add('affected');
+      childRows.forEach(function(row){
+        row.classList.add('blocked');
+      });
+      writeLog([
+        'DELETE FROM clientes WHERE id_cliente = 101;',
+        'ON DELETE RESTRICT detectado.',
+        'ERROR: no se puede eliminar — existen 3 fila(s) dependientes en "pedidos".',
+        'Resultado: el cliente #101 permanece intacto.'
+      ]);
+    }
+  }
+
+  runBtn.addEventListener('click', runSimulation);
+  resetBtn.addEventListener('click', resetSimulation);
+
+})();
+</script>
+
+</body>
+</html>

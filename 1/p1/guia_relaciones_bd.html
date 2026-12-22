@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relaciones, Cardinalidad, Participación y Entidades Débiles en Bases de Datos</title>
+<style>
+  :root{
+    --azul-oscuro:#1b2a4a;
+    --azul:#2c4a7c;
+    --azul-claro:#eaf0fb;
+    --acento:#e07a3f;
+    --acento-suave:#fdece0;
+    --verde:#2e7d5b;
+    --verde-suave:#e6f4ee;
+    --texto:#233044;
+    --gris:#5c6b7f;
+    --borde:#d8e0ee;
+    --blanco:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Georgia','Times New Roman',serif;
+    background:#f4f6fb;
+    color:var(--texto);
+    line-height:1.65;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px 80px;}
+  header.portada{
+    background:linear-gradient(135deg,var(--azul-oscuro),var(--azul) 70%);
+    color:#fff;
+    padding:64px 24px 48px;
+    text-align:center;
+  }
+  header.portada h1{
+    font-size:1.9rem;
+    margin:0 0 10px;
+    letter-spacing:.3px;
+  }
+  header.portada p{
+    font-family:Arial, sans-serif;
+    font-size:1rem;
+    opacity:.9;
+    margin:6px 0;
+  }
+  nav.toc{
+    background:var(--blanco);
+    border:1px solid var(--borde);
+    border-radius:10px;
+    margin:-30px auto 40px;
+    padding:20px 26px;
+    max-width:850px;
+    box-shadow:0 6px 18px rgba(27,42,74,.08);
+    font-family:Arial, sans-serif;
+  }
+  nav.toc h2{margin-top:0;font-size:1rem;color:var(--azul-oscuro);text-transform:uppercase;letter-spacing:1px;}
+  nav.toc ol{columns:2;column-gap:30px;padding-left:20px;font-size:.92rem;}
+  nav.toc a{color:var(--azul);text-decoration:none;}
+  nav.toc a:hover{text-decoration:underline;}
+
+  section{margin:44px 0;}
+  h2.section-title{
+    color:var(--azul-oscuro);
+    font-size:1.4rem;
+    border-bottom:3px solid var(--acento);
+    padding-bottom:8px;
+    margin-bottom:18px;
+  }
+  h3{color:var(--azul);font-size:1.12rem;margin-top:28px;}
+  p{margin:12px 0;}
+  ul,ol{margin:10px 0;padding-left:26px;}
+  li{margin:6px 0;}
+
+  .caja{
+    background:var(--blanco);
+    border:1px solid var(--borde);
+    border-left:5px solid var(--azul);
+    border-radius:8px;
+    padding:16px 20px;
+    margin:18px 0;
+  }
+  .caja.ejemplo{border-left-color:var(--verde);background:var(--verde-suave);}
+  .caja.tip{border-left-color:var(--acento);background:var(--acento-suave);}
+  .caja.ejemplo h4, .caja.tip h4{margin:0 0 8px;font-family:Arial,sans-serif;font-size:.85rem;text-transform:uppercase;letter-spacing:.5px;}
+  .caja.ejemplo h4{color:var(--verde);}
+  .caja.tip h4{color:var(--acento);}
+
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-family:Arial, sans-serif;font-size:.94rem;}
+  th,td{border:1px solid var(--borde);padding:10px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--azul-claro);color:var(--azul-oscuro);}
+  tr:nth-child(even) td{background:#fafbfe;}
+
+  .diagrama{
+    background:var(--blanco);
+    border:1px dashed var(--gris);
+    border-radius:10px;
+    padding:20px;
+    text-align:center;
+    margin:18px 0;
+    font-family:Arial, sans-serif;
+  }
+  .diagrama svg{max-width:100%;height:auto;}
+
+  .glosario dt{font-weight:bold;color:var(--azul-oscuro);margin-top:12px;font-family:Arial,sans-serif;}
+  .glosario dd{margin:2px 0 0 0;}
+
+  /* ==== Ejercicios ==== */
+  .ejercicios-header{
+    background:var(--azul-oscuro);
+    color:#fff;
+    padding:36px 24px;
+    text-align:center;
+    border-radius:10px;
+    margin-top:60px;
+    font-family:Arial, sans-serif;
+  }
+  .ejercicios-header h2{margin:0 0 8px;font-size:1.5rem;}
+  .ejercicios-header p{opacity:.85;margin:0;}
+
+  .pregunta{
+    background:var(--blanco);
+    border:1px solid var(--borde);
+    border-radius:10px;
+    padding:20px 22px;
+    margin:20px 0;
+    font-family:Arial, sans-serif;
+  }
+  .pregunta .num{
+    display:inline-block;
+    background:var(--azul);
+    color:#fff;
+    width:28px;height:28px;
+    border-radius:50%;
+    text-align:center;
+    line-height:28px;
+    font-weight:bold;
+    margin-right:10px;
+    font-size:.85rem;
+  }
+  .pregunta .enunciado{font-weight:bold;color:var(--azul-oscuro);}
+  .opciones{list-style:none;padding:0;margin:14px 0 6px;}
+  .opciones li{margin:8px 0;}
+  .opciones label{
+    display:block;
+    background:#f7f9fd;
+    border:1px solid var(--borde);
+    border-radius:8px;
+    padding:10px 14px;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .opciones label:hover{background:var(--azul-claro);}
+  .opciones input{margin-right:8px;}
+
+  .vf-botones button, .respuesta-btn{
+    background:var(--azul);
+    color:#fff;
+    border:none;
+    padding:8px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    font-family:Arial,sans-serif;
+    font-size:.88rem;
+    margin-right:8px;
+    margin-top:8px;
+  }
+  .respuesta-btn{background:var(--acento);}
+  .vf-botones button:hover{opacity:.88;}
+  .respuesta-btn:hover{opacity:.88;}
+
+  .feedback{
+    margin-top:12px;
+    padding:10px 14px;
+    border-radius:8px;
+    font-size:.92rem;
+    display:none;
+  }
+  .feedback.correcto{background:var(--verde-suave);color:var(--verde);border:1px solid #b7ddc9;}
+  .feedback.incorrecto{background:#fdeaea;color:#b23b3b;border:1px solid #f3c3c3;}
+  .feedback.info{background:var(--azul-claro);color:var(--azul-oscuro);border:1px solid var(--borde);}
+
+  .solucion{
+    display:none;
+    margin-top:12px;
+    padding:12px 14px;
+    background:var(--acento-suave);
+    border-left:4px solid var(--acento);
+    border-radius:6px;
+    font-size:.92rem;
+  }
+
+  .campo-texto{
+    width:100%;
+    min-height:70px;
+    border:1px solid var(--borde);
+    border-radius:6px;
+    padding:10px;
+    font-family:Arial, sans-serif;
+    font-size:.92rem;
+    resize:vertical;
+  }
+
+  footer{
+    text-align:center;
+    color:var(--gris);
+    font-family:Arial, sans-serif;
+    font-size:.85rem;
+    margin-top:60px;
+    padding-top:20px;
+    border-top:1px solid var(--borde);
+  }
+
+  .puntaje-final{
+    text-align:center;
+    background:var(--blanco);
+    border:2px solid var(--azul);
+    border-radius:10px;
+    padding:20px;
+    margin:24px 0;
+    font-family:Arial,sans-serif;
+    font-size:1.1rem;
+    color:var(--azul-oscuro);
+    font-weight:bold;
+  }
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <p style="text-transform:uppercase;letter-spacing:2px;font-size:.8rem;">Guía de estudio · Modelo Entidad-Relación</p>
+  <h1>Relaciones, Cardinalidad, Participación<br>y Entidades Débiles en Bases de Datos</h1>
+  <p>Material ampliado para preparación de parcial · Incluye ejercicios prácticos al final</p>
+</header>
+
+<div class="wrap">
+
+<nav class="toc">
+  <h2>Contenido</h2>
+  <ol>
+    <li><a href="#intro">Introducción</a></li>
+    <li><a href="#conceptos">Conceptos básicos del MER</a></li>
+    <li><a href="#grado">Grado de una relación</a></li>
+    <li><a href="#cardinalidad">Razón de cardinalidad</a></li>
+    <li><a href="#participacion">Participación en una relación</a></li>
+    <li><a href="#debil">Entidad débil</a></li>
+    <li><a href="#atributos">Atributos de las relaciones</a></li>
+    <li><a href="#consecutivos">Identificadores artificiales</a></li>
+    <li><a href="#chen">Notación de Chen</a></li>
+    <li><a href="#otras-notaciones">Otras notaciones (Pata de gallo)</a></li>
+    <li><a href="#integrador">Ejemplo integrador completo</a></li>
+    <li><a href="#errores">Errores comunes en el parcial</a></li>
+    <li><a href="#resumen">Resumen y glosario</a></li>
+    <li><a href="#ejercicios">Ejercicios prácticos</a></li>
+  </ol>
+</nav>
+
+<section id="intro">
+  <h2 class="section-title">Introducción</h2>
+  <p>Una base de datos permite almacenar y organizar información de manera estructurada. Antes de crear las tablas de una base de datos relacional, es necesario analizar qué objetos del mundo real se desean representar, cuáles son sus características y cómo se relacionan entre sí. El <strong>Modelo Entidad-Relación (MER)</strong>, propuesto originalmente por Peter Chen en 1976, es una técnica de diseño conceptual que ayuda a representar estos elementos mediante entidades, atributos y relaciones, de forma independiente del gestor de base de datos que se use después.</p>
+  <p>El MER es el paso intermedio entre el "mundo real" que se quiere modelar y el diseño lógico (tablas, llaves primarias y foráneas) que finalmente se implementa en un motor como MySQL, PostgreSQL o SQL Server. Por eso, dominar sus reglas —grado, cardinalidad, participación, entidades débiles y notación— es indispensable para cualquier parcial de bases de datos: son los criterios que se usan para <em>evaluar si un diagrama está bien construido</em>.</p>
+  <p>En este documento se estudian los principales temas relacionados con las relaciones entre entidades: grado de una relación, relaciones unarias, binarias y ternarias, cardinalidad, participación, entidades débiles, atributos de las relaciones, identificadores artificiales, la notación de Chen y su comparación con la notación de "pata de gallo" (Crow's Foot), ampliamente usada en herramientas modernas de modelado.</p>
+</section>
+
+<section id="conceptos">
+  <h2 class="section-title">1. Conceptos básicos del Modelo Entidad-Relación</h2>
+  <p>Los elementos principales del MER son:</p>
+  <ul>
+    <li><strong>Entidad:</strong> objeto, persona, lugar, evento o concepto sobre el cual se desea almacenar información. Ejemplos: Empleado, Cliente, Producto, Libro y Estudiante. En el modelo relacional, cada entidad suele convertirse en una tabla.</li>
+    <li><strong>Atributo:</strong> característica que describe una entidad o, en algunos casos, una relación. Ejemplos: nombre, código, fecha, precio o dirección. Los atributos pueden ser simples (no divisibles), compuestos (formados por varias partes, como "nombre completo"), monovaluados, multivaluados (varios valores para una misma ocurrencia, como "teléfonos") o derivados (se calculan a partir de otro atributo, como la "edad" a partir de la fecha de nacimiento).</li>
+    <li><strong>Relación:</strong> asociación existente entre dos o más entidades. Ejemplos: un Cliente compra un Producto o un Profesor enseña una Materia.</li>
+    <li><strong>Identificador o clave:</strong> atributo o conjunto de atributos que permite distinguir de manera única cada ocurrencia de una entidad. En el modelo relacional se traduce en la llave primaria (Primary Key).</li>
+  </ul>
+  <div class="caja tip">
+    <h4>Para el parcial</h4>
+    <p>Un examen suele pedir identificar, dado un enunciado, cuáles son las entidades, cuáles los atributos y cuál la relación. Truco práctico: los <strong>sustantivos</strong> del enunciado suelen ser entidades o atributos, y los <strong>verbos</strong> que conectan dos sustantivos suelen ser relaciones (ej.: "un cliente <u>compra</u> un producto").</p>
+  </div>
+</section>
+
+<section id="grado">
+  <h2 class="section-title">2. Relaciones y grado de una relación</h2>
+  <p>El <strong>grado de una relación</strong> indica cuántos tipos de entidad participan en ella. Dependiendo del número de entidades involucradas, una relación puede ser unaria, binaria, ternaria o de un grado superior (n-aria). Las más frecuentes en el diseño de bases de datos son las unarias y binarias; las ternarias aparecen quizás con menor frecuencia, pero son un tema clásico de examen porque suelen confundirse con relaciones binarias combinadas.</p>
+
+  <h3>2.1 Relación unaria o de grado 1 (recursiva)</h3>
+  <p>Una relación unaria ocurre cuando una entidad se relaciona consigo misma. También se conoce como <strong>relación recursiva</strong>. Aunque participa un solo tipo de entidad, distintas ocurrencias de esa entidad desempeñan diferentes <em>roles</em> dentro de la relación.</p>
+  <ul>
+    <li>Empleado — supervisa — Empleado: un empleado puede supervisar a otro empleado.</li>
+    <li>Carpeta — contiene — Carpeta: una carpeta puede contener subcarpetas.</li>
+    <li>Persona — conoce o es familiar de — Persona: una persona puede relacionarse con otra persona.</li>
+  </ul>
+  <p>En el caso de Empleado, los roles pueden ser <em>supervisor</em> y <em>subordinado</em>. Por eso, aunque se utilice la misma entidad dos veces en el diagrama, cada participación tiene un significado diferente. Al implementarla en una tabla relacional, esto normalmente se resuelve con una llave foránea que apunta a la misma tabla (por ejemplo, <code>Empleado.id_jefe → Empleado.id</code>).</p>
+
+  <div class="diagrama">
+    <svg viewBox="0 0 420 130" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="45" width="120" height="45" fill="#eaf0fb" stroke="#2c4a7c" stroke-width="2" rx="4"/>
+      <text x="80" y="72" text-anchor="middle" font-family="Arial" font-size="14" fill="#1b2a4a">EMPLEADO</text>
+      <path d="M140 55 C 260 5, 260 5, 140 55" fill="none" stroke="#e07a3f" stroke-width="2"/>
+      <path d="M140 80 C 260 130, 260 130, 140 80" fill="none" stroke="#e07a3f" stroke-width="2"/>
+      <text x="270" y="30" font-family="Arial" font-size="12" fill="#5c6b7f">supervisa (1,1)</text>
+      <text x="270" y="120" font-family="Arial" font-size="12" fill="#5c6b7f">es supervisado (0,N)</text>
+    </svg>
+    <p style="font-family:Arial;font-size:.85rem;color:#5c6b7f;margin-top:6px;">Relación unaria "Empleado supervisa Empleado" con roles diferenciados.</p>
+  </div>
+
+  <h3>2.2 Relación binaria o de grado 2</h3>
+  <p>Una relación binaria involucra exactamente dos tipos de entidad. Es la forma de relación más común en los modelos de bases de datos y la que aparece con mayor frecuencia en los ejercicios de parcial.</p>
+  <ul>
+    <li>Profesor — enseña — Estudiante.</li>
+    <li>Cliente — compra — Producto.</li>
+    <li>Biblioteca — posee o administra — Libro.</li>
+    <li>Mascota — pertenece a — una Raza.</li>
+  </ul>
+  <p>Es importante definir correctamente el significado de cada relación. Por ejemplo, en un modelo real puede ser más preciso indicar que un Profesor enseña una Asignatura y que un Estudiante cursa esa Asignatura, en lugar de relacionar directamente Profesor con Estudiante.</p>
+
+  <h3>2.3 Relación ternaria o de grado 3</h3>
+  <p>Una relación ternaria involucra tres tipos de entidad al mismo tiempo. Se utiliza cuando el significado de la asociación depende de la participación conjunta de las tres entidades.</p>
+  <p>Un punto importante —y clásico en exámenes— es que una relación ternaria <strong>no siempre puede reemplazarse</strong> por varias relaciones binarias sin perder información o cambiar el significado original.</p>
+  <ul>
+    <li>Proveedor — suministra — Producto — a — Empresa: interesa conocer qué proveedor suministra qué producto a qué empresa.</li>
+    <li>Médico — prescribe — Medicamento — a — Paciente: la prescripción depende de la combinación de médico, medicamento y paciente.</li>
+    <li>Estudiante — obtiene — una Nota — en — Materia: para conocer correctamente una calificación se necesita asociar al estudiante, la materia y el resultado correspondiente.</li>
+  </ul>
+  <div class="caja ejemplo">
+    <h4>Por qué importa esto</h4>
+    <p>Si separáramos "Proveedor–suministra–Producto" y "Producto–es suministrado por–Empresa" en dos relaciones binarias independientes, perderíamos la información de <em>qué proveedor específico</em> le suministra ese producto a <em>esa</em> empresa en particular. Por eso al dividir una relación ternaria en varias binarias se debe comprobar que la información y las restricciones originales continúen representándose correctamente.</p>
+  </div>
+</section>
+
+<section id="cardinalidad">
+  <h2 class="section-title">3. Razón de cardinalidad</h2>
+  <p>La <strong>cardinalidad</strong> expresa cuántas ocurrencias de una entidad pueden asociarse con ocurrencias de otra entidad. En términos generales, las relaciones binarias suelen clasificarse como:</p>
+  <table>
+    <tr><th>Tipo</th><th>Notación</th><th>Descripción</th><th>Ejemplo</th></tr>
+    <tr><td>Uno a uno</td><td>1:1</td><td>Una ocurrencia de una entidad se relaciona con una sola ocurrencia de la otra.</td><td>Una Persona tiene un único Pasaporte.</td></tr>
+    <tr><td>Uno a muchos</td><td>1:N</td><td>Una ocurrencia de una entidad puede relacionarse con muchas ocurrencias de otra.</td><td>Un Álbum puede contener muchas Canciones.</td></tr>
+    <tr><td>Muchos a uno</td><td>N:1</td><td>Es la misma idea de 1:N observada desde el lado contrario.</td><td>Muchas Canciones pertenecen a un Álbum.</td></tr>
+    <tr><td>Muchos a muchos</td><td>N:M</td><td>Muchas ocurrencias de una entidad pueden relacionarse con muchas de otra.</td><td>Muchos Estudiantes cursan muchas Materias.</td></tr>
+  </table>
+
+  <h3>Notación mínimo-máximo (min, max)</h3>
+  <p>Además de clasificar la cardinalidad como 1:1, 1:N o N:M, muchos textos (y muchos exámenes) piden expresarla junto con la participación usando un par <strong>(mínimo, máximo)</strong> en cada extremo de la relación. El mínimo indica si la participación es obligatoria (1) u opcional (0); el máximo indica el límite superior de asociaciones (1 o N).</p>
+  <div class="caja ejemplo">
+    <h4>Ejemplo: Álbum y Canción</h4>
+    <p>Una posible interpretación es que un Álbum puede contener entre 1 y N canciones (1:N). Si una Canción pertenece a un único álbum, la relación sería compatible con un modelo de uno a muchos. Sin embargo, las cardinalidades exactas dependen de las reglas del negocio.</p>
+    <p>Con notación mínimo-máximo se puede expresar, por ejemplo: <strong>Álbum (1,N)</strong> y <strong>Canción (1,1)</strong>, si todo álbum debe tener al menos una canción y cada canción del sistema pertenece exactamente a un álbum. Si las reglas permiten canciones sin álbum, podría utilizarse <strong>(0,1)</strong> para Canción.</p>
+  </div>
+  <div class="caja tip">
+    <h4>Para el parcial</h4>
+    <p>Confundir "cardinalidad" con "participación" es uno de los errores más comunes. Recuerda: el <strong>máximo</strong> del par (min,max) define la cardinalidad (1 o N); el <strong>mínimo</strong> define la participación (0 o 1). Es decir, (0,N) significa "cardinalidad máxima N, participación opcional".</p>
+  </div>
+</section>
+
+<section id="participacion">
+  <h2 class="section-title">4. Participación en una relación</h2>
+  <p>La <strong>participación</strong> indica si la existencia de una ocurrencia de una entidad exige o no que participe en una determinada relación. Puede ser:</p>
+  <ul>
+    <li><strong>Participación total u obligatoria:</strong> toda ocurrencia de la entidad debe participar en la relación. Su mínimo es 1. En notación de Chen se representa con una línea doble entre la entidad y el rombo.</li>
+    <li><strong>Participación parcial u opcional:</strong> una ocurrencia puede existir sin participar en la relación. Su mínimo es 0. Se representa con una línea sencilla.</li>
+  </ul>
+  <p>Por eso, la notación (0,N), (1,N), (0,1) o (1,1) combina dos ideas: el mínimo de participaciones (participación) y el máximo permitido (cardinalidad).</p>
+  <div class="caja ejemplo">
+    <h4>Ejemplo aplicado</h4>
+    <p>En la relación Empleado — trabaja en — Departamento: si la regla de negocio dice que "todo empleado debe estar asignado a un departamento", entonces Empleado tiene participación total (mínimo 1) en esa relación. Si además cada empleado solo puede pertenecer a un departamento a la vez, su cardinalidad máxima es 1, por lo que Empleado quedaría con notación (1,1). Un Departamento, en cambio, podría tener (0,N): puede existir un departamento recién creado sin empleados todavía (mínimo 0) y puede tener muchos empleados (máximo N).</p>
+  </div>
+</section>
+
+<section id="debil">
+  <h2 class="section-title">5. Entidad débil</h2>
+  <p>Una <strong>entidad débil</strong> es una entidad cuya identificación depende total o parcialmente de otra entidad, llamada <strong>entidad fuerte o propietaria</strong>. Normalmente, una entidad débil no puede identificarse de manera única solamente con sus propios atributos.</p>
+  <p>Características principales:</p>
+  <ul>
+    <li>Depende de una entidad fuerte para completar su identificación.</li>
+    <li>Puede poseer una <strong>clave parcial o discriminante</strong> (identifica sus ocurrencias solo dentro del contexto de la entidad fuerte).</li>
+    <li>Se relaciona con la entidad fuerte mediante una <strong>relación identificadora</strong>.</li>
+    <li>Generalmente tiene participación total en la relación identificadora (no puede existir sin la entidad fuerte).</li>
+  </ul>
+  <div class="caja ejemplo">
+    <h4>Ejemplo: Pedido y DetallePedido</h4>
+    <p>Un DetallePedido puede identificarse mediante el número del pedido y un número de línea. El número de línea por sí solo no identifica globalmente al detalle, porque el número de línea "1" se repite en todos los pedidos. Por ello, el identificador completo se forma combinando la clave de Pedido (clave foránea) con la clave parcial de DetallePedido (número de línea). En el modelo relacional, esto se traduce en una <strong>clave primaria compuesta</strong>: <code>(id_pedido, num_linea)</code>.</p>
+  </div>
+  <p>Otros ejemplos típicos de entidad débil: Habitación (depende de Hotel), Cuota (depende de Préstamo), Dependiente o Familiar (depende de Empleado, en sistemas de seguros).</p>
+
+  <h3>¿Qué ocurre con una relación muchos a muchos?</h3>
+  <p>Una relación muchos a muchos (N:M) <strong>no significa automáticamente</strong> que una de las entidades sea débil. Son conceptos diferentes: la entidad débil se define por su falta de identidad propia, mientras que N:M es una cardinalidad. Sin embargo, al transformar una relación N:M al modelo relacional, normalmente se crea una <strong>entidad asociativa o tabla intermedia</strong>, y esa tabla intermedia sí suele comportarse como una entidad débil (su clave depende de las dos entidades que conecta).</p>
+  <div class="caja ejemplo">
+    <h4>Ejemplo: Estudiante cursa Materia</h4>
+    <p>Un estudiante puede cursar muchas materias y una materia puede ser cursada por muchos estudiantes. En la base de datos se puede crear una entidad o tabla intermedia llamada <strong>Matrícula</strong> o <strong>Inscripción</strong>. Esta entidad asociativa puede almacenar atributos propios de la relación, como fecha de matrícula, período académico o calificación. Dependiendo de las reglas del diseño, la tabla intermedia puede tener una clave compuesta <code>(id_estudiante, id_materia)</code> o una clave artificial (por ejemplo <code>id_matricula</code>).</p>
+  </div>
+</section>
+
+<section id="atributos">
+  <h2 class="section-title">6. Las relaciones pueden tener atributos</h2>
+  <p>Una relación puede tener atributos cuando existe información que describe específicamente la asociación entre las entidades y no pertenece exclusivamente a ninguna de ellas.</p>
+  <ul>
+    <li>Estudiante — cursa — Materia: la relación puede tener los atributos período y nota.</li>
+    <li>Cliente — compra — Producto: la relación puede tener fecha de compra, cantidad y precio pagado.</li>
+    <li>Empleado — trabaja en — Proyecto: la relación puede tener fecha de asignación y número de horas.</li>
+  </ul>
+  <p>En una relación muchos a muchos, estos atributos suelen trasladarse posteriormente a la tabla intermedia cuando el modelo conceptual se convierte en un modelo relacional. Nótese que si un atributo describe únicamente a una de las entidades (por ejemplo, el "nombre del producto"), ese atributo pertenece a la entidad, no a la relación.</p>
+  <div class="caja tip">
+    <h4>Para el parcial</h4>
+    <p>Pregunta clásica: "¿el atributo X pertenece a la entidad A, a la entidad B o a la relación?" Regla práctica: si el atributo solo tiene sentido cuando A y B están asociados simultáneamente (como "nota" en Estudiante–cursa–Materia, que depende de ambos), pertenece a la relación.</p>
+  </div>
+</section>
+
+<section id="consecutivos">
+  <h2 class="section-title">7. Consecutivos o identificadores artificiales</h2>
+  <p>Un <strong>consecutivo</strong> es un número generado de manera secuencial para identificar registros. No debe considerarse únicamente como algo que sirve para probar software interno: también puede utilizarse como una <strong>clave sustituta</strong> (surrogate key) o identificador artificial en sistemas reales.</p>
+  <p>Por ejemplo, una tabla Cliente puede tener <code>ClienteID</code> = 1, 2, 3, 4, etc. El consecutivo facilita la identificación técnica de los registros, aunque no necesariamente tiene un significado en el mundo real. Se contrapone a las <strong>claves naturales</strong>, que sí tienen significado en el negocio (como un número de cédula o un correo electrónico único), y que a veces cambian o se repiten, lo cual las hace menos confiables como llave primaria.</p>
+</section>
+
+<section id="chen">
+  <h2 class="section-title">8. Diagrama con notación de Chen</h2>
+  <p>La notación de Chen es una de las formas clásicas de representar un Modelo Entidad-Relación. Utiliza símbolos diferentes para distinguir los componentes del modelo:</p>
+  <table>
+    <tr><th>Símbolo</th><th>Significado</th></tr>
+    <tr><td>Rectángulo</td><td>Representa una entidad fuerte.</td></tr>
+    <tr><td>Rectángulo doble</td><td>Representa una entidad débil.</td></tr>
+    <tr><td>Rombo</td><td>Representa una relación.</td></tr>
+    <tr><td>Rombo doble</td><td>Representa una relación identificadora.</td></tr>
+    <tr><td>Óvalo</td><td>Representa un atributo.</td></tr>
+    <tr><td>Óvalo doble</td><td>Representa un atributo multivaluado.</td></tr>
+    <tr><td>Óvalo discontinuo</td><td>Representa un atributo derivado.</td></tr>
+    <tr><td>Atributo subrayado</td><td>Representa normalmente una clave o identificador.</td></tr>
+    <tr><td>Línea doble</td><td>Representa participación total (obligatoria).</td></tr>
+  </table>
+  <div class="diagrama">
+    <svg viewBox="0 0 480 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="60" width="110" height="45" fill="#eaf0fb" stroke="#2c4a7c" stroke-width="2" rx="3"/>
+      <text x="75" y="87" text-anchor="middle" font-family="Arial" font-size="13" fill="#1b2a4a">CLIENTE</text>
+      <polygon points="200,82 235,55 270,82 235,109" fill="#fdece0" stroke="#e07a3f" stroke-width="2"/>
+      <text x="235" y="87" text-anchor="middle" font-family="Arial" font-size="12" fill="#1b2a4a">COMPRA</text>
+      <rect x="340" y="60" width="110" height="45" fill="#eaf0fb" stroke="#2c4a7c" stroke-width="2" rx="3"/>
+      <text x="395" y="87" text-anchor="middle" font-family="Arial" font-size="13" fill="#1b2a4a">PRODUCTO</text>
+      <line x1="130" y1="82" x2="200" y2="82" stroke="#5c6b7f" stroke-width="2"/>
+      <line x1="270" y1="82" x2="340" y2="82" stroke="#5c6b7f" stroke-width="2"/>
+      <ellipse cx="235" cy="25" rx="34" ry="16" fill="#fff" stroke="#e07a3f" stroke-width="1.5"/>
+      <text x="235" y="30" text-anchor="middle" font-family="Arial" font-size="10" fill="#1b2a4a">fecha</text>
+      <line x1="235" y1="41" x2="235" y2="58" stroke="#e07a3f" stroke-width="1.5"/>
+    </svg>
+    <p style="font-family:Arial;font-size:.85rem;color:#5c6b7f;margin-top:6px;">CLIENTE —◇ COMPRA ◇— PRODUCTO, con el atributo propio "fecha" en la relación.</p>
+  </div>
+  <p>En un diagrama Chen completo, CLIENTE y PRODUCTO se representarían con rectángulos, mientras que COMPRA se representaría con un rombo, y sus atributos (fecha, cantidad, precio) colgarían del rombo como óvalos.</p>
+</section>
+
+<section id="otras-notaciones">
+  <h2 class="section-title">9. Otras notaciones: Pata de gallo (Crow's Foot)</h2>
+  <p>Aunque la notación de Chen es la más usada para enseñar la teoría, en herramientas de modelado modernas (como MySQL Workbench, dbdiagram.io o Lucidchart) es más común la notación de <strong>pata de gallo</strong>, que representa la cardinalidad y la participación mediante símbolos en los extremos de la línea, en lugar de rombos y números.</p>
+  <table>
+    <tr><th>Símbolo en el extremo</th><th>Significado</th></tr>
+    <tr><td>Línea recta corta (palito)</td><td>Uno (cardinalidad máxima = 1)</td></tr>
+    <tr><td>"Pata de gallo" (tres líneas)</td><td>Muchos (cardinalidad máxima = N)</td></tr>
+    <tr><td>Círculo</td><td>Cero (participación opcional, mínimo = 0)</td></tr>
+    <tr><td>Línea perpendicular (palito cruzado)</td><td>Uno obligatorio (participación total, mínimo = 1)</td></tr>
+  </table>
+  <p>Por ejemplo, (0,N) en pata de gallo se dibuja como un círculo seguido de la "pata de gallo" en el extremo de la línea. Es útil reconocer ambas notaciones porque algunos parciales piden "traducir" un diagrama de Chen a pata de gallo o viceversa.</p>
+</section>
+
+<section id="integrador">
+  <h2 class="section-title">10. Ejemplo integrador completo</h2>
+  <p>Supongamos un sistema académico. Las entidades principales son Estudiante y Materia. La relación entre ellas es muchos a muchos porque un estudiante puede cursar varias materias y una materia puede ser cursada por varios estudiantes.</p>
+  <p>La relación puede llamarse <strong>CURSA</strong> y tener atributos como período, fecha de inscripción y nota. Al convertir el diseño a tablas, se crea normalmente una tabla asociativa, por ejemplo <strong>INSCRIPCIÓN</strong>, que conecta las claves de ESTUDIANTE y MATERIA y almacena los datos propios de esa asociación.</p>
+  <div class="caja ejemplo">
+    <h4>Traducción a tablas (modelo relacional)</h4>
+    <p><strong>ESTUDIANTE</strong>(id_estudiante <em>PK</em>, nombre, correo)<br>
+    <strong>MATERIA</strong>(id_materia <em>PK</em>, nombre, creditos)<br>
+    <strong>INSCRIPCIÓN</strong>(id_estudiante <em>PK, FK</em>, id_materia <em>PK, FK</em>, periodo, fecha_inscripcion, nota)</p>
+  </div>
+  <p>Este ejemplo demuestra que las relaciones no solo conectan entidades: también pueden contener información importante sobre la forma y las condiciones en que ocurre la asociación, y que una relación N:M casi siempre se convierte en una tabla nueva con clave compuesta.</p>
+</section>
+
+<section id="errores">
+  <h2 class="section-title">11. Errores comunes en el parcial (y cómo evitarlos)</h2>
+  <ul>
+    <li><strong>Confundir cardinalidad con participación:</strong> la cardinalidad habla del máximo (1 o N); la participación habla del mínimo (0 o 1).</li>
+    <li><strong>Pensar que toda relación N:M implica una entidad débil:</strong> son conceptos distintos, aunque la tabla intermedia resultante suele comportarse como débil.</li>
+    <li><strong>Reemplazar una relación ternaria por binarias sin verificar:</strong> se puede perder información sobre la combinación exacta de las tres entidades.</li>
+    <li><strong>Ubicar mal un atributo de relación:</strong> si el atributo depende de la combinación de dos entidades (como "nota"), no debe colocarse en ninguna de las entidades por separado.</li>
+    <li><strong>Olvidar los roles en una relación unaria:</strong> aunque es la misma entidad, cada línea hacia el rombo representa un papel distinto (ej. supervisor/subordinado).</li>
+    <li><strong>No distinguir clave parcial de clave primaria completa</strong> en una entidad débil: la clave parcial sola no identifica de forma única a nivel global.</li>
+  </ul>
+</section>
+
+<section id="resumen">
+  <h2 class="section-title">12. Resumen para estudiar</h2>
+  <table>
+    <tr><th>Tema</th><th>Idea principal</th></tr>
+    <tr><td>Grado de relación</td><td>Número de tipos de entidad que participan (unaria=1, binaria=2, ternaria=3).</td></tr>
+    <tr><td>Unaria</td><td>Una entidad se relaciona consigo misma; requiere roles distintos.</td></tr>
+    <tr><td>Binaria</td><td>Participan dos tipos de entidad; la más común.</td></tr>
+    <tr><td>Ternaria</td><td>Participan tres tipos de entidad simultáneamente; no siempre divisible en binarias.</td></tr>
+    <tr><td>Cardinalidad</td><td>Indica el máximo de ocurrencias que pueden relacionarse: 1:1, 1:N o N:M.</td></tr>
+    <tr><td>Participación</td><td>Indica si la relación es obligatoria (mínimo 1) u opcional (mínimo 0).</td></tr>
+    <tr><td>Notación (min,max)</td><td>Combina participación y cardinalidad, ej: (0,N), (1,1).</td></tr>
+    <tr><td>Entidad débil</td><td>Depende de una entidad fuerte para su identificación; usa clave parcial.</td></tr>
+    <tr><td>Relación N:M</td><td>Normalmente se implementa mediante una entidad o tabla asociativa con clave compuesta.</td></tr>
+    <tr><td>Atributos de relación</td><td>Describen la asociación entre entidades, no pertenecen a una sola.</td></tr>
+    <tr><td>Consecutivo</td><td>Clave artificial/sustituta, sin significado en el mundo real.</td></tr>
+    <tr><td>Chen</td><td>Notación gráfica con rectángulos, rombos y óvalos.</td></tr>
+    <tr><td>Pata de gallo</td><td>Notación alternativa usada en herramientas modernas de modelado.</td></tr>
+  </table>
+
+  <h3>Glosario rápido</h3>
+  <dl class="glosario">
+    <dt>Relación recursiva</dt><dd>Sinónimo de relación unaria.</dd>
+    <dt>Clave discriminante / parcial</dt><dd>Atributo que identifica a una entidad débil solo dentro del contexto de su entidad fuerte.</dd>
+    <dt>Entidad asociativa</dt><dd>Tabla intermedia creada al implementar una relación N:M.</dd>
+    <dt>Clave compuesta</dt><dd>Llave primaria formada por dos o más atributos.</dd>
+    <dt>Clave sustituta (surrogate key)</dt><dd>Identificador artificial, generalmente un consecutivo numérico.</dd>
+    <dt>Grado de la relación</dt><dd>Cantidad de entidades distintas que participan en una relación.</dd>
+  </dl>
+
+  <h3>Referencias recomendadas para ampliar</h3>
+  <ul>
+    <li>Elmasri, R. y Navathe, S. B. <em>Fundamentos de Sistemas de Bases de Datos</em>.</li>
+    <li>Silberschatz, A., Korth, H. F. y Sudarshan, S. <em>Fundamentos de Bases de Datos</em>.</li>
+    <li>Chen, P. P.-S. <em>The Entity-Relationship Model: Toward a Unified View of Data</em>.</li>
+  </ul>
+</section>
+
+<!-- ================= EJERCICIOS ================= -->
+<div class="ejercicios-header" id="ejercicios">
+  <h2>Ejercicios prácticos</h2>
+  <p>Pon a prueba lo aprendido antes del parcial. Responde y luego revisa la retroalimentación.</p>
+</div>
+
+<section>
+  <h3>Parte A · Selección múltiple</h3>
+
+  <div class="pregunta" data-correcta="c">
+    <p class="enunciado"><span class="num">1</span>¿Cuál es el grado de la relación "Médico — prescribe — Medicamento — a — Paciente"?</p>
+    <ul class="opciones">
+      <li><label><input type="radio" name="p1" value="a"> Unaria</label></li>
+      <li><label><input type="radio" name="p1" value="b"> Binaria</label></li>
+      <li><label><input type="radio" name="p1" value="c"> Ternaria</label></li>
+      <li><label><input type="radio" name="p1" value="d"> Cuaternaria</label></li>
+    </ul>
+    <button class="respuesta-btn" onclick="revisar(this)">Comprobar</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="pregunta" data-correcta="b">
+    <p class="enunciado"><span class="num">2</span>La relación "Empleado — supervisa — Empleado" se conoce también como:</p>
+    <ul class="opciones">
+      <li><label><input type="radio" name="p2" value="a"> Relación identificadora</label></li>
+      <li><label><input type="radio" name="p2" value="b"> Relación recursiva o unaria</label></li>
+      <li><label><input type="radio" name="p2" value="c"> Relación ternaria</label></li>
+      <li><label><input type="radio" name="p2" value="d"> Relación débil</label></li>
+    </ul>
+    <button class="respuesta-btn" onclick="revisar(this)">Comprobar</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="pregunta" data-correcta="d">
+    <p class="enunciado"><span class="num">3</span>Si un Departamento (0,N) — tiene — Empleado (1,1), esto significa que:</p>
+    <ul class="opciones">
+      <li><label><input type="radio" name="p3" value="a"> Un empleado puede pertenecer a varios departamentos.</label></li>
+      <li><label><input type="radio" name="p3" value="b"> Un departamento debe tener al menos un empleado.</label></li>
+      <li><label><input type="radio" name="p3" value="c"> Un departamento no puede tener empleados.</label></li>
+      <li><label><input type="radio" name="p3" value="d"> Un empleado pertenece exactamente a un departamento, y un departamento puede tener cero o muchos empleados.</label></li>
+    </ul>
+    <button class="respuesta-btn" onclick="revisar(this)">Comprobar</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="pregunta" data-correcta="a">
+    <p class="enunciado"><span class="num">4</span>¿Cuál de las siguientes es la mejor descripción de una entidad débil?</p>
+    <ul class="opciones">
+      <li><label><input type="radio" name="p4" value="a"> Una entidad cuya identificación depende total o parcialmente de otra entidad.</label></li>
+      <li><label><input type="radio" name="p4" value="b"> Una entidad que participa en una relación N:M.</label></li>
+      <li><label><input type="radio" name="p4" value="c"> Una entidad sin atributos propios.</label></li>
+      <li><label><input type="radio" name="p4" value="d"> Una entidad que no tiene relaciones con otras entidades.</label></li>
+    </ul>
+    <button class="respuesta-btn" onclick="revisar(this)">Comprobar</button>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="pregunta" data-correcta="c">
+    <p class="enunciado"><span class="num">5</span>En notación de Chen, ¿qué representa un rombo doble?</p>
+    <ul class="opciones">
+      <li><label><input type="radio" name="p5" value="a"> Un atributo multivaluado</label></li>
+      <li><label><input type="radio" name="p5" value="b"> Una entidad débil</label></li>
+      <li><label><input type="radio" name="p5" value="c"> Una relación identificadora</label></li>
+      <li><label><input type="radio" name="p5" value="d"> Una clave primaria</label></li>
+    </ul>
+    <button class="respuesta-btn" onclick="revisar(this)">Comprobar</button>
+    <div class="feedback"></div>
+  </div>
+
+  <h3>Parte B · Verdadero o falso</h3>
+
+  <div class="pregunta" data-correcta="falso">
+    <p class="enunciado"><span class="num">6</span>Toda relación muchos a muchos (N:M) implica que una de las dos entidades es débil.</p>
+    <div class="vf-botones">
+      <button onclick="revisarVF(this,'verdadero')">Verdadero</button>
+      <button onclick="revisarVF(this,'falso')">Falso</button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="pregunta" data-correcta="verdadero">
+    <p class="enunciado"><span class="num">7</span>Un atributo de una relación puede describir información que no pertenece exclusivamente a ninguna de las entidades involucradas.</p>
+    <div class="vf-botones">
+      <button onclick="revisarVF(this,'verdadero')">Verdadero</button>
+      <button onclick="revisarVF(this,'falso')">Falso</button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <div class="pregunta" data-correcta="falso">
+    <p class="enunciado"><span class="num">8</span>Una relación ternaria siempre puede descomponerse en tres relaciones binarias sin perder información.</p>
+    <div class="vf-botones">
+      <button onclick="revisarVF(this,'verdadero')">Verdadero</button>
+      <button onclick="revisarVF(this,'falso')">Falso</button>
+    </div>
+    <div class="feedback"></div>
+  </div>
+
+  <h3>Parte C · Análisis y diseño (respuesta abierta)</h3>
+
+  <div class="pregunta">
+    <p class="enunciado"><span class="num">9</span>Una empresa de transporte tiene <strong>Buses</strong> y <strong>Rutas</strong>. Un bus puede realizar muchas rutas a lo largo del tiempo, y una ruta puede ser realizada por muchos buses distintos según el día. Se necesita registrar, para cada asignación, la fecha y el conductor a cargo.</p>
+    <p style="font-family:Arial;font-size:.9rem;color:var(--gris);">a) Indica el grado y la cardinalidad de la relación Bus–Ruta.<br>b) ¿Los atributos "fecha" y "conductor" pertenecen a Bus, a Ruta o a la relación? Justifica.<br>c) Propón cómo se vería la tabla intermedia (nombre y columnas).</p>
+    <textarea class="campo-texto" placeholder="Escribe tu respuesta aquí..."></textarea>
+    <br>
+    <button class="respuesta-btn" onclick="mostrarSolucion(this)">Ver solución sugerida</button>
+    <div class="solucion">
+      <p><strong>a)</strong> Es una relación binaria (grado 2) con cardinalidad muchos a muchos (N:M): un bus puede tener muchas rutas y una ruta puede ser cubierta por muchos buses.</p>
+      <p><strong>b)</strong> "Fecha" y "conductor" describen una asignación específica de un bus a una ruta en un momento dado; no describen al bus por sí solo (un bus puede tener distintos conductores en distintas asignaciones) ni a la ruta por sí sola. Por lo tanto, pertenecen a la <strong>relación</strong>.</p>
+      <p><strong>c)</strong> Se puede crear una tabla asociativa, por ejemplo <strong>ASIGNACION</strong>(id_asignacion <em>PK</em>, id_bus <em>FK</em>, id_ruta <em>FK</em>, fecha, conductor), o con clave compuesta <strong>ASIGNACION</strong>(id_bus <em>PK, FK</em>, id_ruta <em>PK, FK</em>, fecha <em>PK</em>, conductor) si una misma pareja bus-ruta puede repetirse en distintas fechas.</p>
+    </div>
+  </div>
+
+  <div class="pregunta">
+    <p class="enunciado"><span class="num">10</span>Una biblioteca registra <strong>Libros</strong> y cada libro puede tener varios <strong>Ejemplares</strong> físicos (copias). Un ejemplar no tiene sentido por sí solo sin saber a qué libro pertenece, y se identifica dentro del libro por un número de copia (1, 2, 3...).</p>
+    <p style="font-family:Arial;font-size:.9rem;color:var(--gris);">a) ¿Cuál entidad es fuerte y cuál es débil? Justifica.<br>b) ¿Cuál sería la clave parcial de la entidad débil?<br>c) Propón la clave primaria completa de la tabla Ejemplar.</p>
+    <textarea class="campo-texto" placeholder="Escribe tu respuesta aquí..."></textarea>
+    <br>
+    <button class="respuesta-btn" onclick="mostrarSolucion(this)">Ver solución sugerida</button>
+    <div class="solucion">
+      <p><strong>a)</strong> Libro es la entidad fuerte y Ejemplar es la entidad débil, porque un ejemplar no puede identificarse ni existir de forma independiente: siempre depende de saber a qué libro pertenece.</p>
+      <p><strong>b)</strong> La clave parcial (discriminante) de Ejemplar es el número de copia, ya que por sí solo se repite en distintos libros (todos pueden tener una "copia 1").</p>
+      <p><strong>c)</strong> La clave primaria completa sería compuesta: <strong>EJEMPLAR</strong>(id_libro <em>PK, FK</em>, num_copia <em>PK</em>, estado, ubicacion).</p>
+    </div>
+  </div>
+
+  <div class="pregunta">
+    <p class="enunciado"><span class="num">11</span>Dibuja (con palabras o describiendo el diagrama) un modelo en notación de Chen para: "Un Autor escribe uno o varios Libros, y un Libro puede tener uno o varios Autores. Cada Libro tiene un título (clave) y un año de publicación."</p>
+    <textarea class="campo-texto" placeholder="Describe tu diagrama: entidades, atributos, relación, cardinalidad y participación..."></textarea>
+    <br>
+    <button class="respuesta-btn" onclick="mostrarSolucion(this)">Ver solución sugerida</button>
+    <div class="solucion">
+      <p>Entidades: <strong>AUTOR</strong> (rectángulo) con atributos id_autor (subrayado) y nombre; <strong>LIBRO</strong> (rectángulo) con atributos título (subrayado) y año_publicación.</p>
+      <p>Relación: <strong>ESCRIBE</strong> (rombo) que conecta AUTOR y LIBRO, con cardinalidad muchos a muchos (N:M), ya que un autor puede escribir varios libros y un libro puede tener varios autores.</p>
+      <p>Participación: si todo libro debe tener al menos un autor, LIBRO tendría participación total —línea doble— hacia ESCRIBE, con notación (1,N). AUTOR podría tener (0,N) si se permite registrar autores que aún no tengan libros publicados en el sistema, o (1,N) si todo autor registrado debe tener al menos un libro.</p>
+      <p>Al pasar a tablas: se crearía una tabla asociativa <strong>AUTOR_LIBRO</strong>(id_autor <em>PK, FK</em>, id_libro <em>PK, FK</em>).</p>
+    </div>
+  </div>
+
+  <button class="respuesta-btn" style="margin-top:10px;" onclick="calcularPuntaje()">Calcular puntaje (preguntas 1 a 8)</button>
+  <div class="puntaje-final" id="puntaje-final" style="display:none;"></div>
+</section>
+
+<footer>
+  Guía de estudio ampliada · Modelo Entidad-Relación · Basada en material original de investigación sobre relaciones en bases de datos.
+</footer>
+
+</div>
+
+<script>
+function revisar(btn){
+  const pregunta = btn.closest('.pregunta');
+  const correcta = pregunta.getAttribute('data-correcta');
+  const seleccionado = pregunta.querySelector('input[type="radio"]:checked');
+  const feedback = pregunta.querySelector('.feedback');
+  feedback.style.display = 'block';
+  if(!seleccionado){
+    feedback.className = 'feedback info';
+    feedback.textContent = 'Selecciona una opción antes de comprobar.';
+    return;
+  }
+  if(seleccionado.value === correcta){
+    feedback.className = 'feedback correcto';
+    feedback.textContent = '¡Correcto!';
+  } else {
+    feedback.className = 'feedback incorrecto';
+    feedback.textContent = 'Incorrecto. Vuelve a leer la sección relacionada y prueba de nuevo.';
+  }
+}
+
+function revisarVF(btn, valor){
+  const pregunta = btn.closest('.pregunta');
+  const correcta = pregunta.getAttribute('data-correcta');
+  const feedback = pregunta.querySelector('.feedback');
+  feedback.style.display = 'block';
+  if(valor === correcta){
+    feedback.className = 'feedback correcto';
+    feedback.textContent = '¡Correcto!';
+  } else {
+    feedback.className = 'feedback incorrecto';
+    feedback.textContent = 'Incorrecto. Revisa el concepto correspondiente en la guía.';
+  }
+}
+
+function mostrarSolucion(btn){
+  const sol = btn.closest('.pregunta').querySelector('.solucion');
+  sol.style.display = sol.style.display === 'block' ? 'none' : 'block';
+}
+
+function calcularPuntaje(){
+  let total = 0;
+  let correctas = 0;
+  document.querySelectorAll('.pregunta[data-correcta]').forEach(p => {
+    const correcta = p.getAttribute('data-correcta');
+    const radio = p.querySelector('input[type="radio"]:checked');
+    if(radio){
+      total++;
+      if(radio.value === correcta) correctas++;
+    }
+  });
+  const div = document.getElementById('puntaje-final');
+  div.style.display = 'block';
+  if(total === 0){
+    div.textContent = 'Aún no has respondido ninguna pregunta de selección múltiple / verdadero-falso.';
+  } else {
+    div.textContent = 'Puntaje: ' + correctas + ' de ' + total + ' preguntas respondidas correctas.';
+  }
+}
+</script>
+
+</body>
+</html>
